@@ -5,6 +5,7 @@ import { Alert, Platform, View } from 'react-native';
 import { BatteryGauge } from '@/features/device/BatteryGauge';
 import { ago, statusLabel, statusTone } from '@/features/device/status';
 import { useDevice } from '@/stores/deviceStore';
+import { useSync } from '@/stores/syncStore';
 import { space } from '@/theme/tokens';
 import { Button, Card, haptic, Pill, Row, Screen, StatusDot, Text } from '@/ui/primitives';
 import { Wordmark } from '@/ui/Wordmark';
@@ -12,6 +13,7 @@ import { Wordmark } from '@/ui/Wordmark';
 /** M1 home: the device screen (status, battery, firmware, reconnect, find, unpair). */
 export default function DeviceScreen() {
   const d = useDevice();
+  const sync = useSync();
   const [, tick] = useState(0);
   const [finding, setFinding] = useState(false);
 
@@ -100,6 +102,11 @@ export default function DeviceScreen() {
             <Row label="Firmware" value={d.info?.firmware ?? '—'} />
             <Row label="Hardware" value={d.info?.hardware ?? '—'} />
             <Row label="Modelo" value="Yawell Y25" />
+            <Row
+              label="Sincronización"
+              value={sync.status === 'syncing' ? 'Sincronizando…' : sync.last ? ago(sync.last.at) : '—'}
+              tone="secondary"
+            />
           </View>
 
           {d.lastError && d.status !== 'connected' && (
@@ -123,6 +130,7 @@ export default function DeviceScreen() {
                 onPress={() => void d.reconnectNow()}
               />
             )}
+            <Button title="Tus datos" kind="secondary" onPress={() => router.push('/data')} />
             <Button title="Desvincular" kind="danger" onPress={confirmUnpair} />
             {d.transportKind === 'mock' && d.status === 'connected' && (
               <Button title="Simular desconexión (dev)" kind="ghost" onPress={() => d.simulateDrop()} />

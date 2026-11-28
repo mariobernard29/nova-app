@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { useDevice } from '@/stores/deviceStore';
+import { useSync } from '@/stores/syncStore';
 import { color } from '@/theme/tokens';
 
 const theme = {
@@ -18,9 +19,10 @@ const theme = {
 
 export default function RootLayout() {
   const init = useDevice((s) => s.init);
+  const initSync = useSync((s) => s.init);
   useEffect(() => {
-    void init();
-  }, [init]);
+    void init().then(() => initSync());
+  }, [init, initSync]);
 
   return (
     <ThemeProvider value={theme}>
@@ -29,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="pair" options={{ presentation: 'modal' }} />
         <Stack.Screen name="live-hr" />
+        <Stack.Screen name="data" />
       </Stack>
     </ThemeProvider>
   );

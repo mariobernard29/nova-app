@@ -48,7 +48,8 @@
           "bluetoothAlwaysPermission": "NŌVA usa Bluetooth para conectarse con tu pulsera y sincronizar tu frecuencia cardiaca, sueño y actividad."
         }
       ],
-      "expo-sqlite"
+      ["expo-sqlite", { "useSQLCipher": true }],
+      ["expo-secure-store", { "configureAndroidBackup": true }]
     ],
     "experiments": {
       "typedRoutes": true,

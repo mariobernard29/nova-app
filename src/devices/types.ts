@@ -3,7 +3,8 @@
  * other Yawell/Colmi devices or brands plug in here.
  */
 import type { BleTransport, ScanResult, Unsubscribe } from '@/ble/types';
-import type { Battery, Capabilities, DeviceEvent } from '@/protocol';
+import type { LocalDate } from '@/lib/dates';
+import type { ActivityRecord, Battery, Capabilities, DeviceEvent, HrDay, SleepDay, Spo2Day, TemperatureDay } from '@/protocol';
 
 export type DeviceModel = 'yawell-y25';
 
@@ -61,6 +62,19 @@ export interface DeviceSession {
   measureHeartRate(opts?: { timeoutMs?: number }): SpotMeasurement;
   onEvent(cb: (e: DeviceEvent) => void): Unsubscribe;
   disconnect(): Promise<void>;
+
+  // ---- history (the band keeps ~7 days; values are on local wall-clock time)
+  /** 5-min HR slots of a local day (0 = no reading). Slots after "now" are zeroed. */
+  heartRateDay(date: LocalDate, now?: Date): Promise<HrDay | null>;
+  /** Hourly activity records for `daysAgo` (0 = today). */
+  activityDay(daysAgo: number): Promise<ActivityRecord[]>;
+  /** 48 half-hour HRV values (ms, 0 = none) for `daysAgo`. */
+  hrvDay(daysAgo: number): Promise<number[] | null>;
+  /** 48 half-hour stress values (0 = none) for today. */
+  stressToday(): Promise<number[] | null>;
+  sleepHistory(): Promise<SleepDay[]>;
+  spo2History(): Promise<Spo2Day[]>;
+  temperatureHistory(): Promise<TemperatureDay[]>;
 }
 
 export interface ConnectOptions {

@@ -47,3 +47,8 @@ example
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# never commit real env files
+.env
+.env.*
+!.env.example

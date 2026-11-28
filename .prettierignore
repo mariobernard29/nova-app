@@ -4,3 +4,4 @@ dist
 tools/ble-probe/.venv
 src/protocol/fixtures
 package-lock.json
+docs/

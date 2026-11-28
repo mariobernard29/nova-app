@@ -1,15 +1,23 @@
 import type { BleTransport, Unsubscribe } from '@/ble/types';
+import { parseLocalDate, type LocalDate } from '@/lib/dates';
 import {
+  ActivityCollector,
   decBattery,
+  decBigSleep,
+  decBigSpo2,
+  decBigTemperature,
   decCapabilities,
   decDeviceEvent,
   decMeasure,
   enc,
+  HalfHourSeriesCollector,
+  HrHistoryCollector,
   isErrorResponse,
   MeasureType,
   Op,
   UUID,
   wallClockOf,
+  wallMidnightEpoch,
   type Capabilities,
   type DeviceEvent,
 } from '@/protocol';
@@ -122,6 +130,53 @@ class Y25Session implements DeviceSession {
         await s.done.catch(() => undefined);
       },
     };
+  }
+
+  // ---------------------------------------------------------------- history
+
+  async heartRateDay(date: LocalDate, now = new Date()) {
+    const { year, month, day } = parseLocalDate(date);
+    const w = wallClockOf(now);
+    const nowWall = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second) / 1000;
+    const c = new HrHistoryCollector(nowWall);
+    const r = await this.channel.collect(enc.hrHistory(wallMidnightEpoch(year, month, day)), c);
+    return c.empty ? null : r;
+  }
+
+  async activityDay(daysAgo: number) {
+    const c = new ActivityCollector();
+    const r = await this.channel.collect(enc.activityHistory(daysAgo), c);
+    return c.empty ? [] : r.records;
+  }
+
+  async hrvDay(daysAgo: number) {
+    const c = new HalfHourSeriesCollector(Op.HrvHistory);
+    const r = await this.channel.collect(enc.hrvHistory(daysAgo), c);
+    return c.empty ? null : r;
+  }
+
+  async stressToday() {
+    const c = new HalfHourSeriesCollector(Op.StressHistory);
+    const r = await this.channel.collect(enc.stressHistory(), c);
+    return c.empty ? null : r;
+  }
+
+  async sleepHistory() {
+    const f = await this.channel.requestBig(enc.bigSleep());
+    if (!f.crcOk) throw new ProtocolError('sleep frame CRC mismatch');
+    return decBigSleep(f.payload);
+  }
+
+  async spo2History() {
+    const f = await this.channel.requestBig(enc.bigSpo2());
+    if (!f.crcOk) throw new ProtocolError('SpO2 frame CRC mismatch');
+    return decBigSpo2(f.payload);
+  }
+
+  async temperatureHistory() {
+    const f = await this.channel.requestBig(enc.bigTemperature());
+    if (!f.crcOk) throw new ProtocolError('temperature frame CRC mismatch');
+    return decBigTemperature(f.payload);
   }
 
   onEvent(cb: (e: DeviceEvent) => void): Unsubscribe {

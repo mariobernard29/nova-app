@@ -2,7 +2,21 @@
  * Fake Y25 firmware: answers V1 commands with the same bytes the real band sent in M0.
  * History (0x15/0x43/V2) is simulated in M3; here: battery, time/capabilities, settings, find, live HR.
  */
-import { fromHex, makePacket, MeasureType, Op, UUID } from '@/protocol';
+import { addDays, localDateOf } from '@/lib/dates';
+import { BigKind, fromHex, makePacket, MeasureType, Op, u32le, UUID } from '@/protocol';
+
+import {
+  activityPackets,
+  dateOfWallMidnight,
+  emptyPacket,
+  halfHourPackets,
+  hrHistoryPackets,
+  simulateDay,
+  sleepFrame,
+  spo2Frame,
+  temperatureFrame,
+  type SimDay,
+} from './history';
 
 export interface FakeY25Options {
   id?: string;
@@ -15,7 +29,13 @@ export interface FakeY25Options {
   hrWarmupMs?: number;
   /** Spot HR (0x69 type 1) warm-up before the first reading (ms). The real band takes ~26 s. */
   spotWarmupMs?: number;
+  /** Clock used for synthetic history (tests pin it). */
+  now?: () => Date;
+  /** Days of history the band keeps (the Y25 keeps ~7). */
+  historyDays?: number;
 }
+
+const MTU_PAYLOAD = 244;
 
 // Capability bitmap the real Y25 returned to 0x01 in M0.
 const CAPS_RESPONSE = fromHex('01010001020000000001002000003056');
@@ -39,6 +59,10 @@ export class FakeY25 {
   private readonly replyMs: number;
   private readonly warmupMs: number;
   private readonly spotWarmupMs: number;
+  private readonly now: () => Date;
+  private readonly historyDays: number;
+  /** History requests received, by opcode/kind (for tests). */
+  readonly historyRequests: string[] = [];
 
   constructor(
     opts: FakeY25Options,
@@ -51,6 +75,40 @@ export class FakeY25 {
     this.replyMs = opts.replyMs ?? 40;
     this.warmupMs = opts.hrWarmupMs ?? 4000;
     this.spotWarmupMs = opts.spotWarmupMs ?? 8000;
+    this.now = opts.now ?? (() => new Date());
+    this.historyDays = opts.historyDays ?? 7;
+  }
+
+  /** Synthetic day `daysAgo` back, or null if older than the band keeps. */
+  day(daysAgo: number): SimDay | null {
+    if (daysAgo < 0 || daysAgo >= this.historyDays) return null;
+    const now = this.now();
+    return simulateDay(addDays(localDateOf(now), -daysAgo), now);
+  }
+
+  private replyAll(packets: Uint8Array[]) {
+    for (const p of packets) this.reply(p);
+  }
+
+  private replyBig(frame: Uint8Array) {
+    for (let i = 0; i < frame.length; i += MTU_PAYLOAD) {
+      const chunk = frame.slice(i, i + MTU_PAYLOAD);
+      const send = () => this.notify(UUID.bigNotify, chunk);
+      if (this.replyMs > 0) setTimeout(send, this.replyMs);
+      else queueMicrotask(send);
+    }
+  }
+
+  private receiveBig(data: Uint8Array) {
+    const kind = data[1];
+    this.historyRequests.push(`big:${kind.toString(16)}`);
+    const days = Array.from({ length: this.historyDays }, (_, i) => this.historyDays - 1 - i) // oldest first
+      .map((daysAgo) => ({ daysAgo, d: this.day(daysAgo)! }));
+    if (kind === BigKind.Sleep)
+      return this.replyBig(sleepFrame(days.filter((x) => x.d.sleep).map((x) => ({ daysAgo: x.daysAgo, sleep: x.d.sleep! }))));
+    if (kind === BigKind.Spo2) return this.replyBig(spo2Frame(days.map((x) => ({ daysAgo: x.daysAgo, spo2: x.d.spo2 }))));
+    if (kind === BigKind.Temperature)
+      return this.replyBig(temperatureFrame(days.map((x) => ({ daysAgo: x.daysAgo, temp: x.d.temp }))));
   }
 
   private reply(p: Uint8Array) {
@@ -61,9 +119,30 @@ export class FakeY25 {
 
   receive(characteristic: string, data: Uint8Array) {
     this.received.push(data);
-    if (characteristic !== UUID.uartWrite) return; // V2 history: M3
+    if (characteristic === UUID.bigWrite) return this.receiveBig(data);
+    if (characteristic !== UUID.uartWrite) return;
     const op = data[0];
     switch (op) {
+      case Op.HrHistory: {
+        const date = dateOfWallMidnight(u32le(data, 1));
+        const daysAgo = Math.round((Date.parse(localDateOf(this.now())) - Date.parse(date)) / 86_400_000);
+        this.historyRequests.push(`hr:${daysAgo}`);
+        const d = this.day(daysAgo);
+        return this.replyAll(d && d.hr.some(Boolean) ? hrHistoryPackets(d.date, d.hr) : [emptyPacket(Op.HrHistory)]);
+      }
+      case Op.ActivityHistory: {
+        this.historyRequests.push(`activity:${data[1]}`);
+        const d = this.day(data[1]);
+        return this.replyAll(d ? activityPackets(d.date, d.activity) : [emptyPacket(Op.ActivityHistory)]);
+      }
+      case Op.HrvHistory: {
+        const daysAgo = u32le(data, 1);
+        this.historyRequests.push(`hrv:${daysAgo}`);
+        return this.replyAll(halfHourPackets(Op.HrvHistory, this.day(daysAgo)?.hrv ?? []));
+      }
+      case Op.StressHistory:
+        this.historyRequests.push('stress');
+        return this.replyAll(halfHourPackets(Op.StressHistory, this.day(0)?.stress ?? []));
       case Op.Battery:
         return this.reply(makePacket(Op.Battery, [this.battery, this.charging ? 1 : 0]));
       case Op.SetTime:
