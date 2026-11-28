@@ -15,6 +15,8 @@ const PERIOD_MS = 30 * 60 * 1000;
 const AFTER_CONNECT_MS = 1500;
 /** Don't auto-sync again if the last sync is this recent (reconnect storms). */
 const MIN_GAP_MS = 2 * 60 * 1000;
+/** Band events (new HR / steps logged) trigger a sync at most this often — this is what keeps iOS in sync in the background. */
+const EVENT_GAP_MS = 30 * 60 * 1000;
 
 interface SyncState {
   status: 'idle' | 'syncing';
@@ -30,6 +32,7 @@ interface SyncState {
 }
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let unsubEvents: (() => void) | null = null;
 let initPromise: Promise<void> | null = null;
 
 const STEP_LABEL: Record<SyncProgress['step'], string> = {
@@ -49,10 +52,10 @@ export const useSync = create<SyncState>((set, get) => {
     return hr.live.phase !== 'idle' || hr.spot.phase === 'measuring';
   };
 
-  const auto = (trigger: string) => {
+  const auto = (trigger: string, minGapMs = MIN_GAP_MS) => {
     const { last, status } = get();
     if (status === 'syncing' || liveBusy()) return;
-    if (last && Date.now() - last.at < MIN_GAP_MS) return;
+    if (last && Date.now() - last.at < minGapMs) return;
     void get().syncNow(trigger);
   };
 
@@ -75,17 +78,30 @@ export const useSync = create<SyncState>((set, get) => {
           set({ lastError: e instanceof Error ? e.message : String(e) });
         }
 
+        const attach = (delayMs: number) => {
+          setTimeout(() => auto('connect'), delayMs);
+          timer ??= setInterval(() => auto('periodic'), PERIOD_MS);
+          unsubEvents?.();
+          unsubEvents =
+            useDevice
+              .getState()
+              .session()
+              ?.onEvent((e) => {
+                if (e.event === 'new_hr' || e.event === 'new_steps' || e.event === 'new_spo2') auto('event', EVENT_GAP_MS);
+              }) ?? null;
+        };
+        const detach = () => {
+          if (timer) clearInterval(timer);
+          timer = null;
+          unsubEvents?.();
+          unsubEvents = null;
+        };
         useDevice.subscribe((s, prev) => {
           if (s.status === prev.status) return;
-          if (s.status === 'connected') {
-            setTimeout(() => auto('connect'), AFTER_CONNECT_MS);
-            timer ??= setInterval(() => auto('periodic'), PERIOD_MS);
-          } else if (timer) {
-            clearInterval(timer);
-            timer = null;
-          }
+          if (s.status === 'connected') attach(AFTER_CONNECT_MS);
+          else detach();
         });
-        if (useDevice.getState().status === 'connected') auto('connect');
+        if (useDevice.getState().status === 'connected') attach(0);
       })();
       return initPromise;
     },

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
+import { BackgroundCard } from '@/features/device/BackgroundCard';
 import { BatteryGauge } from '@/features/device/BatteryGauge';
 import { ago, statusLabel, statusTone } from '@/features/device/status';
 import { useDevice } from '@/stores/deviceStore';
@@ -138,6 +139,8 @@ export default function DeviceScreen() {
           </View>
         </Card>
       )}
+
+      {d.remembered && <BackgroundCard />}
 
       <Text variant="caption" tone="tertiary" style={{ textAlign: 'center', marginTop: space[4] }}>
         NŌVA ofrece estimaciones de bienestar; no es un dispositivo médico.

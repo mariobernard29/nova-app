@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { useBackground } from '@/stores/backgroundStore';
 import { useDevice } from '@/stores/deviceStore';
 import { useSync } from '@/stores/syncStore';
 import { color } from '@/theme/tokens';
@@ -20,9 +21,10 @@ const theme = {
 export default function RootLayout() {
   const init = useDevice((s) => s.init);
   const initSync = useSync((s) => s.init);
+  const initBackground = useBackground((s) => s.init);
   useEffect(() => {
-    void init().then(() => initSync());
-  }, [init, initSync]);
+    void init().then(() => Promise.all([initSync(), initBackground()]));
+  }, [init, initSync, initBackground]);
 
   return (
     <ThemeProvider value={theme}>
