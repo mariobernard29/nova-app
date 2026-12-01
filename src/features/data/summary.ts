@@ -1,5 +1,6 @@
 /** Read models for the "Tus datos" screen, built from the local DB. Pure TS (testable with node:sqlite). */
 import type { HealthRepo, SleepNight, SleepStageName, SyncLogRow } from '@/db/healthRepo';
+import { MetricsRepo, type DailyMetricsRow } from '@/db/metricsRepo';
 import { addDays, localDateOf, localTimeMs, toSec, type LocalDate } from '@/lib/dates';
 
 export interface DaySummary {
@@ -36,6 +37,10 @@ export interface HealthSummary {
   week: DaySummary[];
   logs: SyncLogRow[];
   coverage: ReturnType<HealthRepo['coverage']>;
+  /** Last 7 days of scores, oldest first (M4). */
+  scores: DailyMetricsRow[];
+  /** Nights with HRV + RHR so far (4 are needed before Recovery/Readiness). */
+  calibrationNights: number;
 }
 
 const day = (date: LocalDate) => [toSec(localTimeMs(date)), toSec(localTimeMs(addDays(date, 1)))] as const;
@@ -102,5 +107,16 @@ export function buildSummary(repo: HealthRepo, now = new Date()): HealthSummary 
     week: Array.from({ length: 7 }, (_, i) => daySummary(repo, addDays(today, -i), deviceId)),
     logs: repo.recentLogs(8),
     coverage: repo.coverage(),
+    ...scoresOf(repo, today),
   };
+}
+
+function scoresOf(repo: HealthRepo, today: LocalDate) {
+  const m = new MetricsRepo(repo.db);
+  const scores = m.range(addDays(today, -6), today);
+  const calibrationNights = repo.db.all<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM daily_metrics WHERE hrv IS NOT NULL AND rhr IS NOT NULL AND date < ?',
+    [today],
+  )[0].n;
+  return { scores, calibrationNights };
 }

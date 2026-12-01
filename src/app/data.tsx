@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { DB_ENCRYPTED } from '@/db';
 import { ago } from '@/features/device/status';
 import { DayHrChart } from '@/features/data/DayHrChart';
+import { ScoresCard } from '@/features/data/ScoresCard';
 import { fmtMin, SleepStagesBar, StageLegend } from '@/features/data/SleepStagesBar';
 import { buildSummary, type HealthSummary } from '@/features/data/summary';
 import { localTimeMs, toSec } from '@/lib/dates';
@@ -111,6 +112,8 @@ export default function DataScreen() {
 
       {summary && (
         <>
+          <ScoresCard scores={summary.scores} calibrationNights={summary.calibrationNights} />
+
           <Card>
             <Text variant="overline" tone="secondary">
               Hoy

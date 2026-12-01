@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { getHealthRepo } from '@/db';
 import type { HealthRepo } from '@/db/healthRepo';
 import { syncHistory, type SyncProgress, type SyncResult } from '@/sync/engine';
+import { recomputeMetrics } from '@/sync/recompute';
 
 import { useDevice } from './deviceStore';
 import { useHeartRate } from './heartRateStore';
@@ -121,6 +122,13 @@ export const useSync = create<SyncState>((set, get) => {
           deviceName: useDevice.getState().remembered?.name,
           onProgress: (progress) => set({ progress }),
         });
+        if (r.status !== 'error') {
+          try {
+            recomputeMetrics(repo, session.id);
+          } catch (e) {
+            console.warn('[scores] recompute failed', e);
+          }
+        }
         set({
           last: { at: Date.now(), status: r.status, items: r.items },
           lastError:

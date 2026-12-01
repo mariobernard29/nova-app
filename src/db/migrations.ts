@@ -78,6 +78,40 @@ export const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // 2 — daily scores (docs/PLAN.md §5); one row per local date, recomputed after each sync
+  `
+  CREATE TABLE daily_metrics (
+    date TEXT PRIMARY KEY,
+    device_id TEXT,
+    status TEXT NOT NULL,
+    readiness INTEGER,
+    readiness_label TEXT,
+    recovery INTEGER,
+    recovery_zone TEXT,
+    sleep_score INTEGER,
+    sleep_min INTEGER,
+    in_bed_min INTEGER,
+    efficiency REAL,
+    latency_min INTEGER,
+    consistency REAL,
+    sleep_need_min INTEGER,
+    deep_min INTEGER,
+    rem_min INTEGER,
+    strain REAL,
+    strain_level TEXT,
+    trimp INTEGER,
+    training_load INTEGER,
+    rhr REAL,
+    hrv REAL,
+    temp REAL,
+    temp_dev REAL,
+    spo2 REAL,
+    steps INTEGER,
+    kcal REAL,
+    algo_version INTEGER NOT NULL,
+    computed_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function migrate(db: SqlDb): number {

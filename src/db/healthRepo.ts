@@ -209,6 +209,20 @@ export class HealthRepo {
     );
   }
 
+  activityBetween(fromTs: number, toTs: number) {
+    return this.db.all<{ ts: number; steps: number; kcal: number }>(
+      'SELECT ts, steps, kcal FROM activity_hourly WHERE ts >= ? AND ts < ? ORDER BY ts',
+      [fromTs, toTs],
+    );
+  }
+
+  /** Oldest HR sample instant and oldest night (by its wake-up date), to know how far back scores can go. */
+  earliestData(): { hrTs: number | null; nightOf: string | null } {
+    const hr = first<{ t: number | null }>(this.db, 'SELECT MIN(ts) AS t FROM hr_samples')?.t ?? null;
+    const night = first<{ d: string | null }>(this.db, 'SELECT MIN(night_of) AS d FROM sleep_sessions')?.d ?? null;
+    return { hrTs: hr, nightOf: night };
+  }
+
   seriesBetween(table: SeriesTable, fromTs: number, toTs: number) {
     return this.db.all<{ ts: number; value: number }>(`SELECT ts, value FROM ${table} WHERE ts >= ? AND ts < ? ORDER BY ts`, [
       fromTs,
