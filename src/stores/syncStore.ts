@@ -11,6 +11,7 @@ import { recomputeMetrics } from '@/sync/recompute';
 
 import { useDevice } from './deviceStore';
 import { useHeartRate } from './heartRateStore';
+import { ageOf, useProfile } from './profileStore';
 
 const PERIOD_MS = 30 * 60 * 1000;
 const AFTER_CONNECT_MS = 1500;
@@ -124,7 +125,8 @@ export const useSync = create<SyncState>((set, get) => {
         });
         if (r.status !== 'error') {
           try {
-            recomputeMetrics(repo, session.id);
+            const p = useProfile.getState().profile;
+            recomputeMetrics(repo, session.id, p ? { age: ageOf(p), sleepGoalMin: p.sleepGoalMin } : {});
           } catch (e) {
             console.warn('[scores] recompute failed', e);
           }

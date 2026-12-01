@@ -9,9 +9,9 @@ import { useDevice } from '@/stores/deviceStore';
 import { useSync } from '@/stores/syncStore';
 import { space } from '@/theme/tokens';
 import { Button, Card, haptic, Pill, Row, Screen, StatusDot, Text } from '@/ui/primitives';
-import { Wordmark } from '@/ui/Wordmark';
+import { ScreenHeader } from '@/ui/blocks';
 
-/** M1 home: the device screen (status, battery, firmware, reconnect, find, unpair). */
+/** Device & settings: status, battery, firmware, reconnect, find, background sync, unpair. */
 export default function DeviceScreen() {
   const d = useDevice();
   const sync = useSync();
@@ -45,9 +45,7 @@ export default function DeviceScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingVertical: space[4] }}>
-        <Wordmark />
-      </View>
+      <ScreenHeader title="Tu pulsera" />
 
       {d.transportKind === 'mock' && (
         <Pill>
@@ -132,6 +130,7 @@ export default function DeviceScreen() {
               />
             )}
             <Button title="Tus datos" kind="secondary" onPress={() => router.push('/data')} />
+            <Button title="Perfil" kind="secondary" onPress={() => router.push('/profile')} />
             <Button title="Desvincular" kind="danger" onPress={confirmUnpair} />
             {d.transportKind === 'mock' && d.status === 'connected' && (
               <Button title="Simular desconexión (dev)" kind="ghost" onPress={() => d.simulateDrop()} />

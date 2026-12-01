@@ -25,6 +25,8 @@ export interface RecomputeOptions {
   /** Days to recompute when there is history already (today included). */
   days?: number;
   age?: number;
+  /** Sleep goal from the profile (base of the sleep need). */
+  sleepGoalMin?: number;
 }
 
 const dayRange = (d: LocalDate) => [toSec(localTimeMs(d)), toSec(localTimeMs(addDays(d, 1)))] as const;
@@ -63,7 +65,7 @@ export function computeDay(
   );
   const yesterday = prevRows.find((r) => r.date === addDays(date, -1)) ?? null;
 
-  const sleep = night ? sleepScore(night, previousSleep, yesterday?.strain ?? null) : null;
+  const sleep = night ? sleepScore(night, previousSleep, yesterday?.strain ?? null, opts.sleepGoalMin) : null;
   const recovery = recoveryScore(inputs, b);
 
   const [a, z] = dayRange(date);

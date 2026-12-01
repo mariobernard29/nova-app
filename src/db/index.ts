@@ -34,8 +34,16 @@ let repo: Promise<HealthRepo> | null = null;
 
 export function getHealthRepo(): Promise<HealthRepo> {
   repo ??= (async () => {
-    if (typeof SharedArrayBuffer === 'undefined')
+    if (typeof SharedArrayBuffer === 'undefined') {
+      // Expo CLI serves exactly "/" without the COOP/COEP headers (every other route has them):
+      // reload through "/home", which redirects back to "/" client-side.
+      if (typeof window !== 'undefined' && window.location.pathname === '/' && !sessionStorage.getItem('nova.isolationReload')) {
+        sessionStorage.setItem('nova.isolationReload', '1');
+        window.location.replace('/home' + window.location.search);
+      }
       throw new Error('El simulador web necesita aislamiento entre orígenes: recarga la página (Ctrl+Shift+R).');
+    }
+    sessionStorage.removeItem('nova.isolationReload');
     // Await the async open so the wa-sqlite worker is loaded before the sync API is used.
     const sql = wrap(await SQLite.openDatabaseAsync('nova-web.db'));
     migrate(sql);

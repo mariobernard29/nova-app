@@ -112,6 +112,16 @@ export const MIGRATIONS: string[] = [
     computed_at INTEGER NOT NULL
   ) WITHOUT ROWID;
   `,
+  // 3 — journal (docs/PLAN.md §3.4): mood 1-4, notes, habits JSON; per-field updated_at for cloud LWW later
+  `
+  CREATE TABLE journal_entries (
+    date TEXT PRIMARY KEY,
+    mood INTEGER,
+    notes TEXT,
+    habits TEXT,
+    updated_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  `,
 ];
 
 export function migrate(db: SqlDb): number {

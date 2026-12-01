@@ -14,6 +14,8 @@ import type { DeviceInfo, DeviceModel, DeviceSession } from '@/devices/types';
 import { kv } from '@/lib/kv';
 import type { Battery } from '@/protocol';
 
+import { ageOf, useProfile } from './profileStore';
+
 export type ConnectionStatus = 'idle' | 'scanning' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 export interface RememberedDevice {
@@ -105,6 +107,9 @@ export const useDevice = create<DeviceState>((set, get) => {
     set({ status: 'connected', info: s.info, lastError: null, reconnectAttempt: 0, nextRetryAt: null });
     await get().refreshBattery();
     batteryTimer = setInterval(() => void get().refreshBattery(), BATTERY_POLL_MS);
+    const p = useProfile.getState().profile;
+    if (p)
+      await s.setUserProfile({ age: ageOf(p), heightCm: p.heightCm, weightKg: p.weightKg, sex: p.sex }).catch(() => undefined);
   };
 
   const connectRemembered = async (isRetry = false) => {

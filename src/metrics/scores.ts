@@ -74,7 +74,12 @@ export function sleepNeed(debtMin: number, strainYesterday: number | null, baseN
  * @param previous      previous nights (most recent first), for consistency and sleep debt
  * @param strainYesterday Strain of the day before (raises the need)
  */
-export function sleepScore(night: SleepNightLite, previous: SleepNightLite[], strainYesterday: number | null): SleepResult {
+export function sleepScore(
+  night: SleepNightLite,
+  previous: SleepNightLite[],
+  strainYesterday: number | null,
+  baseNeedMin: number = SLEEP.baseNeedMin,
+): SleepResult {
   const by = { light: 0, deep: 0, rem: 0, awake: 0, unknown: 0 };
   for (const s of night.segments) by[s.stage] += s.minutes;
   const durationMin = by.light + by.deep + by.rem + by.unknown;
@@ -88,8 +93,8 @@ export function sleepScore(night: SleepNightLite, previous: SleepNightLite[], st
   const consistency = midSd === null ? null : clamp(100 - Math.min(100, midSd * SLEEP.consistencyFactor), 0, 100);
 
   const asleep = (n: SleepNightLite) => n.segments.filter((s) => s.stage !== 'awake').reduce((a, s) => a + s.minutes, 0);
-  const debtMin = previous.slice(0, 7).reduce((a, n) => a + Math.max(0, SLEEP.baseNeedMin - asleep(n)), 0);
-  const needMin = sleepNeed(debtMin, strainYesterday);
+  const debtMin = previous.slice(0, 7).reduce((a, n) => a + Math.max(0, baseNeedMin - asleep(n)), 0);
+  const needMin = sleepNeed(debtMin, strainYesterday, baseNeedMin);
   const performance = clamp(durationMin / needMin, 0, 1);
   const restorative = durationMin ? clamp((by.deep + by.rem) / (SLEEP.restorativeTarget * durationMin), 0, 1) : 0;
 
