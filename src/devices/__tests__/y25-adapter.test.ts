@@ -118,6 +118,18 @@ describe('Y25 adapter against the fake band', () => {
     expect(battery).toMatchObject({ level: 82 });
   }, 5000);
 
+  it('reads temperature one day per request (0x25 byte = days ago)', async () => {
+    const { t, s } = await connected();
+    const days = await s.temperatureHistory(3);
+    expect(days.map((d) => d.daysAgo)).toEqual([0, 1, 2, 3]);
+    expect(t.device.received.filter((p) => p[0] === 0xbc && p[1] === 0x25).map((p) => p[6])).toEqual([0, 1, 2, 3]);
+  });
+
+  it('stops reading temperature when the band runs out of days', async () => {
+    const { s } = await connected(new MockTransport({ ...fast, historyDays: 2 }));
+    expect((await s.temperatureHistory()).map((d) => d.daysAgo)).toEqual([0, 1]);
+  });
+
   it('sends find device', async () => {
     const { t, s } = await connected();
     await s.findDevice();

@@ -11,11 +11,15 @@ import {
   type StyleProp,
   type TextProps,
   type TextStyle,
+  type ScrollViewProps,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { color, font, radius, space, type, type TypeVariant } from '@/theme/tokens';
+
+import { Ambient, Glass, glass, type AmbientTone } from './glass';
 
 export const haptic = {
   selection: () => Platform.OS !== 'web' && void Haptics.selectionAsync(),
@@ -43,20 +47,59 @@ export function Text({
   return <RNText {...rest} style={[t, { color: c, fontFamily: familyFor(String(t.fontWeight)) }, style]} />;
 }
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/** Fades content scrolling under the status bar. */
+function TopScrim({ height }: { height: number }) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+    <Svg
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height + 18 }}
+      width="100%"
+      height={height + 18}
+      pointerEvents="none">
+      <Defs>
+        <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={color.bg.base} stopOpacity={0.96} />
+          <Stop offset={String(height / (height + 18))} stopColor={color.bg.base} stopOpacity={0.85} />
+          <Stop offset="1" stopColor={color.bg.base} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#scrim)" />
+    </Svg>
+  );
+}
+
+export function Screen({
+  children,
+  scroll = true,
+  tone = 'brand',
+  tabBar = false,
+  refreshControl,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  tone?: AmbientTone;
+  /** Leaves room for the floating tab bar. */
+  tabBar?: boolean;
+  refreshControl?: ScrollViewProps['refreshControl'];
+}) {
+  const insets = useSafeAreaInsets();
+  const pad = [styles.content, { paddingTop: insets.top + space[3], paddingBottom: (tabBar ? 112 : space[14]) + insets.bottom }];
+  return (
+    <View style={styles.screen}>
+      <Ambient tone={tone} />
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        <ScrollView contentContainerStyle={pad} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
       ) : (
-        <View style={styles.content}>{children}</View>
+        <View style={pad}>{children}</View>
       )}
-    </SafeAreaView>
+      <TopScrim height={insets.top} />
+    </View>
   );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <Glass style={[{ gap: space[3] }, style]}>{children}</Glass>;
 }
 
 export function Row({ label, value, tone }: { label: string; value: ReactNode; tone?: 'secondary' | 'primary' }) {
@@ -91,8 +134,8 @@ export function Button({
   loading?: boolean;
   disabled?: boolean;
 }) {
-  const bg = { primary: color.brand[500], secondary: color.surface[2], ghost: 'transparent', danger: 'transparent' }[kind];
-  const fg = kind === 'danger' ? color.state.danger : color.text.primary;
+  const bg = { primary: color.text.primary, secondary: glass.fillStrong, ghost: 'transparent', danger: 'transparent' }[kind];
+  const fg = kind === 'danger' ? color.state.danger : kind === 'primary' ? color.text.inverse : color.text.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -104,7 +147,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
-        kind === 'secondary' && { borderColor: color.border.default, borderWidth: StyleSheet.hairlineWidth },
+        kind === 'secondary' && { borderColor: glass.rim, borderWidth: StyleSheet.hairlineWidth },
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -138,7 +181,7 @@ export const styles = StyleSheet.create({
     gap: space[3],
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 28 },
-  button: { height: 52, borderRadius: radius.row, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },
+  button: { height: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[6] },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -147,6 +190,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1] + 2,
     borderRadius: radius.pill,
-    backgroundColor: color.surface[2],
+    backgroundColor: glass.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.rim,
   },
 });

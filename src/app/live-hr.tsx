@@ -1,7 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { HeartPulse } from '@/features/heart/HeartPulse';
 import { HrChart } from '@/features/heart/HrChart';
@@ -9,6 +8,7 @@ import { formatDuration } from '@/features/heart/liveSeries';
 import { useDevice } from '@/stores/deviceStore';
 import { useHeartRate, type LivePhase } from '@/stores/heartRateStore';
 import { space } from '@/theme/tokens';
+import { ScreenHeader } from '@/ui/blocks';
 import { Button, Card, haptic, Pill, Row, Screen, StatusDot, Text } from '@/ui/primitives';
 
 const SPOT_EXPECTED_S = 30;
@@ -82,13 +82,7 @@ export default function LiveHrScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12} style={{ paddingVertical: space[2] }}>
-        <Text variant="label" tone="secondary">
-          ‹ Volver
-        </Text>
-      </Pressable>
-
-      <Text variant="h1">Frecuencia cardiaca</Text>
+      <ScreenHeader title="Frecuencia cardiaca" />
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

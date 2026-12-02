@@ -28,7 +28,7 @@ export default function SleepScreen() {
   const isToday = night?.nightOf === today;
 
   return (
-    <Screen>
+    <Screen tone="sleep">
       <ScreenHeader title="Sueño" />
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <ScoreRing

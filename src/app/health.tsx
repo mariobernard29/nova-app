@@ -22,7 +22,7 @@ export default function HealthScreen() {
   const { data } = useHealthData((repo) => vitalsFor(repo.db, nightDateFor(repo.db, today)));
 
   return (
-    <Screen>
+    <Screen tone="calm">
       <ScreenHeader title="Salud" />
       <Text variant="h2">
         {!data

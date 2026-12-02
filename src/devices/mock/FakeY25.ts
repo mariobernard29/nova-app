@@ -107,8 +107,12 @@ export class FakeY25 {
     if (kind === BigKind.Sleep)
       return this.replyBig(sleepFrame(days.filter((x) => x.d.sleep).map((x) => ({ daysAgo: x.daysAgo, sleep: x.d.sleep! }))));
     if (kind === BigKind.Spo2) return this.replyBig(spo2Frame(days.map((x) => ({ daysAgo: x.daysAgo, spo2: x.d.spo2 }))));
-    if (kind === BigKind.Temperature)
-      return this.replyBig(temperatureFrame(days.map((x) => ({ daysAgo: x.daysAgo, temp: x.d.temp }))));
+    if (kind === BigKind.Temperature) {
+      // Like the real Y25: the request byte selects one day; out-of-range days answer with today.
+      const want = data[6] ?? 0;
+      const d = this.day(want) ? want : 0;
+      return this.replyBig(temperatureFrame([{ daysAgo: d, temp: this.day(d)!.temp }]));
+    }
   }
 
   private reply(p: Uint8Array) {

@@ -199,28 +199,29 @@ export function strainScore(i: StrainInputs): StrainResult {
   const sorted = [...i.hr].sort((a, b) => a.ts - b.ts);
 
   // Each sample represents the time until the next one (5 min for history, ~1 s live), capped at 5 min.
-  let trimp = 0;
   const minutesByZone: StrainResult['minutesByZone'] = [0, 0, 0, 0, 0];
-  const hrCount = new Map<number, number>();
+  const hrTrimpByHour = new Map<number, number>();
   sorted.forEach((s, k) => {
     const next = sorted[k + 1]?.ts ?? s.ts + 300;
     const minutes = Math.min(300, Math.max(1, next - s.ts)) / 60;
     const w = zoneWeight((s.bpm - rest) / span);
-    if (w > 0) {
-      trimp += w * minutes;
-      minutesByZone[w - 1] += minutes;
-    }
     const hour = Math.floor(s.ts / 3600);
-    hrCount.set(hour, (hrCount.get(hour) ?? 0) + 1);
+    hrTrimpByHour.set(hour, (hrTrimpByHour.get(hour) ?? 0) + w * minutes);
+    if (w > 0) minutesByZone[w - 1] += minutes;
   });
 
-  // Steps fill in hours the band didn't cover with HR.
+  // Steps: with HR only every 5 min, walking rarely reaches the HR zones, so each hour takes the
+  // larger of its HR load and its step load (v2; in v1 steps only counted for hours without HR).
+  const stepsTrimpByHour = new Map<number, number>();
   for (const h of i.hourlySteps) {
-    if ((hrCount.get(Math.floor(h.hourStartTs / 3600)) ?? 0) >= STRAIN.minHrSamplesPerHour) continue;
     const cadence = h.steps / 60;
     const w = clamp((cadence - STRAIN.stepsCadenceFloor) / STRAIN.stepsCadenceScale, 0, STRAIN.stepsMaxWeight);
-    trimp += w * 60;
+    const hour = Math.floor(h.hourStartTs / 3600);
+    stepsTrimpByHour.set(hour, (stepsTrimpByHour.get(hour) ?? 0) + w * 60);
   }
+  let trimp = 0;
+  for (const hour of new Set([...hrTrimpByHour.keys(), ...stepsTrimpByHour.keys()]))
+    trimp += Math.max(hrTrimpByHour.get(hour) ?? 0, stepsTrimpByHour.get(hour) ?? 0);
 
   const score = strainFromTrimp(trimp);
   return {

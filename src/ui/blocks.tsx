@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { color, radius, space } from '@/theme/tokens';
 
+import { Glass, glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { haptic, Text } from './primitives';
 
@@ -18,7 +19,9 @@ export function ScreenHeader({ title, back = true, right }: { title?: string; ba
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           style={s.headerBtn}>
-          <Icon name="back" tint={color.text.secondary} />
+          <View style={s.circleBtn}>
+            <Icon name="back" size={20} tint={color.text.primary} />
+          </View>
         </Pressable>
       ) : (
         <View style={s.headerBtn} />
@@ -35,13 +38,14 @@ export function ScreenHeader({ title, back = true, right }: { title?: string; ba
   );
 }
 
-/** Tappable row for Today: icon · title/subtitle · value · chevron. */
+/** Tappable glass row for Today: accent icon · title/subtitle · value · chevron. */
 export function MetricRow({
   icon,
   title,
   subtitle,
   value,
   valueTint,
+  accent = color.text.secondary,
   onPress,
 }: {
   icon: IconName;
@@ -49,6 +53,7 @@ export function MetricRow({
   subtitle?: string;
   value: string;
   valueTint?: string;
+  accent?: string;
   onPress?: () => void;
 }) {
   return (
@@ -62,24 +67,28 @@ export function MetricRow({
           onPress();
         })
       }
-      style={({ pressed }) => [s.row, pressed && { backgroundColor: color.surface[3] }]}>
-      <View style={s.rowIcon}>
-        <Icon name={icon} size={20} tint={color.text.secondary} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="title" style={{ fontSize: 16 }}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="caption" tone="secondary">
-            {subtitle}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <Glass radius={24} padding={14} style={s.row}>
+        <View style={[s.rowIcon, { backgroundColor: `${accent}26` }]}>
+          <Icon name={icon} size={19} tint={accent} />
+        </View>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text variant="title" style={{ fontSize: 16 }}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="caption" tone="secondary">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {value ? (
+          <Text variant="h2" style={{ fontVariant: ['tabular-nums'], color: valueTint ?? color.text.primary }}>
+            {value}
           </Text>
         ) : null}
-      </View>
-      <Text variant="title" style={{ fontVariant: ['tabular-nums'], color: valueTint ?? color.text.primary }}>
-        {value}
-      </Text>
-      {onPress && <Icon name="chevron" size={18} tint={color.text.tertiary} />}
+        {onPress && <Icon name="chevron" size={16} tint={color.text.tertiary} />}
+      </Glass>
     </Pressable>
   );
 }
@@ -96,25 +105,27 @@ export function StatTile({
   sub?: string;
 }) {
   return (
-    <View style={s.tile} accessible accessibilityLabel={`${label}: ${value ?? 'sin datos'} ${unit ?? ''}`}>
-      <Text variant="overline" tone="secondary">
-        {label}
-      </Text>
-      <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-        {value ?? '—'}
-        {value !== null && unit ? (
-          <Text variant="label" tone="secondary">
-            {' '}
-            {unit}
+    <Glass radius={22} padding={16} style={s.tile}>
+      <View accessible accessibilityLabel={`${label}: ${value ?? 'sin datos'} ${unit ?? ''}`} style={{ gap: 4 }}>
+        <Text variant="overline" tone="secondary">
+          {label}
+        </Text>
+        <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
+          {value ?? '–'}
+          {value !== null && unit ? (
+            <Text variant="label" tone="secondary">
+              {' '}
+              {unit}
+            </Text>
+          ) : null}
+        </Text>
+        {sub ? (
+          <Text variant="caption" tone="tertiary">
+            {sub}
           </Text>
         ) : null}
-      </Text>
-      {sub ? (
-        <Text variant="caption" tone="tertiary">
-          {sub}
-        </Text>
-      ) : null}
-    </View>
+      </View>
+    </Glass>
   );
 }
 
@@ -144,7 +155,7 @@ export function SegmentedTabs<T extends string>({
               if (!active) haptic.selection();
               onChange(o.key);
             }}
-            style={[s.segment, active && { backgroundColor: color.surface[3] }]}>
+            style={[s.segment, active && { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
             <Text variant="label" tone={active ? 'primary' : 'secondary'}>
               {o.label}
             </Text>
@@ -165,37 +176,37 @@ export function Disclaimer() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[2], minHeight: 44 },
-  headerBtn: { width: 44, justifyContent: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    padding: space[4],
-    borderRadius: radius.row,
-    backgroundColor: color.surface[1],
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.subtle,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: color.surface[2],
+  header: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[1], minHeight: 48 },
+  headerBtn: { width: 48, justifyContent: 'center' },
+  circleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tile: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    gap: 4,
-    padding: space[4],
-    borderRadius: radius.row,
-    backgroundColor: color.surface[1],
+    backgroundColor: glass.fillStrong,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.subtle,
+    borderColor: glass.rim,
   },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  rowIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  tile: { flexBasis: '47%', flexGrow: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
-  segmented: { flexDirection: 'row', backgroundColor: color.surface[1], borderRadius: radius.pill, padding: 4, gap: 4 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: space[2], borderRadius: radius.pill },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: glass.fill,
+    borderRadius: radius.pill,
+    padding: 4,
+    gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.rimSoft,
+  },
+  segment: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: space[2],
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+  },
 });

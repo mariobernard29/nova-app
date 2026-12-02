@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.novahealth.app",
       "supportsTablet": false,
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "infoPlist": {
         "UIBackgroundModes": ["bluetooth-central"]
       }
@@ -45,7 +45,7 @@
         {
           "backgroundColor": "#0B0B0B",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120
         }
       ],
       [

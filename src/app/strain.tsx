@@ -18,7 +18,7 @@ export default function StrainScreen() {
   const row = data?.row ?? null;
 
   return (
-    <Screen>
+    <Screen tone="strain">
       <ScreenHeader title="Strain" />
       <View style={{ alignItems: 'center' }}>
         <ScoreRing

@@ -6,14 +6,34 @@ import { useHealthData } from '@/features/scores/useHealthData';
 import { addDays, localDateOf, localTimeMs } from '@/lib/dates';
 import { useSync } from '@/stores/syncStore';
 import { color, radius, space } from '@/theme/tokens';
+import { glass } from '@/ui/glass';
 import { haptic, Screen, Text } from '@/ui/primitives';
 
 const MOODS = [
-  { v: 1, emoji: '😴', label: 'Cansado' },
-  { v: 2, emoji: '😐', label: 'Normal' },
-  { v: 3, emoji: '🙂', label: 'Bien' },
-  { v: 4, emoji: '😄', label: 'Genial' },
+  { v: 1, label: 'Cansado' },
+  { v: 2, label: 'Normal' },
+  { v: 3, label: 'Bien' },
+  { v: 4, label: 'Genial' },
 ] as const;
+
+/** Four ascending bars, the first `level` lit: a quiet stand-in for mood emojis. */
+function Level({ level, on }: { level: number; on: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 22 }}>
+      {[1, 2, 3, 4].map((i) => (
+        <View
+          key={i}
+          style={{
+            width: 5,
+            height: 6 + i * 4,
+            borderRadius: 3,
+            backgroundColor: i <= level ? (on ? color.accent.recovery : color.text.secondary) : glass.rim,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 /** Journal: how you feel + habits + notes per day; later correlated with Recovery and Sleep. */
 export default function JournalScreen() {
@@ -52,7 +72,7 @@ export default function JournalScreen() {
   };
 
   return (
-    <Screen>
+    <Screen tabBar>
       <Text variant="h1" accessibilityRole="header">
         Diario
       </Text>
@@ -70,7 +90,7 @@ export default function JournalScreen() {
                 haptic.selection();
                 setDate(d);
               }}
-              style={[s.day, active && { backgroundColor: color.surface[3], borderColor: color.border.default }]}>
+              style={[s.day, active && { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
               <Text variant="caption" tone="secondary">
                 {dt.toLocaleDateString('es', { weekday: 'narrow' }).toUpperCase()}
               </Text>
@@ -95,8 +115,8 @@ export default function JournalScreen() {
                 haptic.light();
                 update({ mood: active ? null : m.v });
               }}
-              style={[s.mood, active && { borderColor: color.brand[300], backgroundColor: color.surface[2] }]}>
-              <Text style={{ fontSize: 28 }}>{m.emoji}</Text>
+              style={[s.mood, active && { borderColor: glass.rim, backgroundColor: glass.fillStrong }]}>
+              <Level level={m.v} on={active} />
               <Text variant="caption" tone={active ? 'primary' : 'secondary'}>
                 {m.label}
               </Text>
@@ -117,8 +137,10 @@ export default function JournalScreen() {
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
               onPress={() => toggleHabit(h.key)}
-              style={[s.chip, on && { backgroundColor: color.brand[500], borderColor: color.brand[500] }]}>
-              <Text variant="label">{h.label}</Text>
+              style={[s.chip, on && { backgroundColor: color.text.primary, borderColor: color.text.primary }]}>
+              <Text variant="label" style={{ color: on ? color.text.inverse : color.text.primary }}>
+                {h.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -161,25 +183,25 @@ const s = StyleSheet.create({
     gap: 4,
     paddingVertical: space[3],
     borderRadius: radius.row,
-    backgroundColor: color.surface[1],
-    borderWidth: 1,
-    borderColor: color.border.subtle,
+    backgroundColor: glass.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.rimSoft,
   },
   chip: {
     paddingHorizontal: space[3],
     paddingVertical: space[2],
     borderRadius: radius.pill,
-    backgroundColor: color.surface[1],
-    borderWidth: 1,
-    borderColor: color.border.default,
+    backgroundColor: glass.fill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: glass.rim,
   },
   notes: {
     minHeight: 110,
     padding: space[4],
     borderRadius: radius.row,
-    backgroundColor: color.surface[1],
+    backgroundColor: glass.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.default,
+    borderColor: glass.rim,
     color: color.text.primary,
     fontSize: 16,
     textAlignVertical: 'top',

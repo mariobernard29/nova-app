@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { trendFor, type TrendKey } from '@/features/scores/health';
 import { fmtDuration } from '@/features/scores/labels';
@@ -8,6 +8,7 @@ import { localDateOf } from '@/lib/dates';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer, SegmentedTabs, StatTile, TileGrid } from '@/ui/blocks';
 import { TrendLine } from '@/ui/charts';
+import { glass } from '@/ui/glass';
 import { Card, Screen, Text } from '@/ui/primitives';
 
 const METRICS: { key: TrendKey; label: string; tint: string; fmt: (v: number) => string; higherIsBetter: boolean }[] = [
@@ -37,7 +38,7 @@ export default function TrendsScreen() {
   const good = deltaPct === null || deltaPct === 0 ? null : deltaPct > 0 === m.higherIsBetter;
 
   return (
-    <Screen>
+    <Screen tabBar>
       <Text variant="h1" accessibilityRole="header">
         Tendencias
       </Text>
@@ -55,7 +56,9 @@ export default function TrendsScreen() {
               paddingVertical: space[2],
               borderRadius: 999,
               overflow: 'hidden',
-              backgroundColor: x.key === metric ? color.surface[3] : color.surface[1],
+              backgroundColor: x.key === metric ? glass.fillStrong : glass.fill,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: x.key === metric ? glass.rim : glass.rimSoft,
             }}>
             {x.label}
           </Text>

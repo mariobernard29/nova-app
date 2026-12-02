@@ -1,19 +1,23 @@
-import { StyleSheet, View } from 'react-native';
+import { Image } from 'react-native';
 
-import { color } from '@/theme/tokens';
+const WORDMARK = require('../../assets/brand/wordmark.png');
+const LOCKUP = require('../../assets/brand/lockup.png');
+const WAVE = require('../../assets/brand/wave.png');
 
-import { Text } from './primitives';
+// Aspect ratios of the trimmed brand assets (tools/brand/build_assets.py).
+const RATIO = { wordmark: 1381 / 267, lockup: 1774 / 247, wave: 1024 / 456 } as const;
 
-/** Text stand-in for the NŌVA wordmark until the SVG logo is available (docs/PLAN.md §8, question 5). */
-export function Wordmark({ size = 20 }: { size?: number }) {
+/** The real NŌVA logo (ivory). `variant`: wordmark only, wave + wordmark lockup, or the wave mark. */
+export function Wordmark({ height = 16, variant = 'wordmark' }: { height?: number; variant?: keyof typeof RATIO }) {
+  const src = variant === 'lockup' ? LOCKUP : variant === 'wave' ? WAVE : WORDMARK;
   return (
-    <View style={s.wrap} accessibilityLabel="NŌVA" accessibilityRole="header">
-      <Text style={[s.text, { fontSize: size, letterSpacing: size * 0.55, lineHeight: size * 1.4 }]}>NŌVA</Text>
-    </View>
+    <Image
+      source={src}
+      style={{ height, width: height * RATIO[variant] }}
+      resizeMode="contain"
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel="NŌVA"
+    />
   );
 }
-
-const s = StyleSheet.create({
-  wrap: { alignItems: 'center' },
-  text: { color: color.text.primary, fontWeight: '400' },
-});

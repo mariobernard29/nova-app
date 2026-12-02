@@ -140,5 +140,6 @@ export const enc = {
   measureStop: (kind: MeasureKind) => makePacket(Op.MeasureStop, [MeasureType[kind], 0, 0]),
   bigSleep: () => makeBigPacket(BigKind.Sleep, [0xff]),
   bigSpo2: () => makeBigPacket(BigKind.Spo2, [0xff]),
-  bigTemperature: () => makeBigPacket(BigKind.Temperature, [0x02]),
+  /** Day selector: 0 = today, 1 = yesterday, … (verified on the Y25, 1-dic-2026). */
+  bigTemperature: (daysAgo = 0) => makeBigPacket(BigKind.Temperature, [daysAgo]),
 };

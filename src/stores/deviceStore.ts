@@ -70,6 +70,8 @@ function friendly(e: unknown): string {
   if (/not found|not advertising|Device not found/i.test(msg))
     return 'No encontramos la pulsera. Acércala al teléfono y verifica que QRing esté cerrada.';
   if (/Bluetooth is off/i.test(msg)) return 'El Bluetooth está apagado.';
+  if (/disconnected|not connected|connection.*(lost|closed)|status ?(8|19|133)/i.test(msg))
+    return 'Se perdió la conexión con la pulsera. Verifica que esté cerca y con batería.';
   return msg;
 }
 

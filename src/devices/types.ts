@@ -74,7 +74,8 @@ export interface DeviceSession {
   stressToday(): Promise<number[] | null>;
   sleepHistory(): Promise<SleepDay[]>;
   spo2History(): Promise<Spo2Day[]>;
-  temperatureHistory(): Promise<TemperatureDay[]>;
+  /** Night/day temperature, one day per request, newest first (up to maxDaysBack). */
+  temperatureHistory(maxDaysBack?: number): Promise<TemperatureDay[]>;
 }
 
 export interface ConnectOptions {

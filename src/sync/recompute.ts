@@ -128,7 +128,9 @@ export function recomputeMetrics(repo: HealthRepo, deviceId: string, opts: Recom
   if (candidates.length === 0) return [];
   const oldest = candidates.sort()[0];
   const span = daysBetween(oldest, today);
-  const back = metrics.count() === 0 ? span : Math.min(span, (opts.days ?? 8) - 1);
+  const stale =
+    repo.db.all<{ n: number }>('SELECT COUNT(*) AS n FROM daily_metrics WHERE algo_version < ?', [ALGO_VERSION])[0].n > 0;
+  const back = metrics.count() === 0 || stale ? span : Math.min(span, (opts.days ?? 8) - 1);
   const out: DailyMetricsRow[] = [];
   repo.db.tx(() => {
     for (let i = back; i >= 0; i--) {

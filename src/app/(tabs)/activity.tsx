@@ -30,7 +30,7 @@ export default function ActivityScreen() {
   const pct = Math.min(1, steps / goal);
 
   return (
-    <Screen>
+    <Screen tabBar>
       <Text variant="h1" accessibilityRole="header">
         Actividad
       </Text>

@@ -34,7 +34,8 @@ describe('V2 framing', () => {
   it('matches the request bytes Gadgetbridge sends', () => {
     expect(toHex(enc.bigSleep())).toBe('bc270100ff00ff');
     expect(toHex(enc.bigSpo2())).toBe('bc2a0100ff00ff');
-    expect(toHex(enc.bigTemperature())).toBe('bc2501003e8102');
+    expect(toHex(enc.bigTemperature(2))).toBe('bc2501003e8102'); // M0 capture (day before yesterday)
+    expect(toHex(enc.bigTemperature(0)).slice(0, 4)).toBe('bc25');
   });
 
   it('computes CRC-16/MODBUS', () => {

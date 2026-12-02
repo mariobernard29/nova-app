@@ -165,11 +165,15 @@ describe('strain', () => {
     expect(strainScore({ hr: hour(165), hourlySteps: [], age: 30, restingHr: 55 }).score).toBeGreaterThan(run.score);
   });
 
-  it('uses steps only for hours without HR coverage', () => {
-    const steps = [{ hourStartTs: 3600 * 300, steps: 6000 }]; // 100 spm → weight 1 → 60
-    expect(strainScore({ hr: [], hourlySteps: steps }).trimp).toBe(60);
-    const covered = Array.from({ length: 12 }, (_, i) => ({ ts: 3600 * 300 + i * 300, bpm: 70 }));
-    expect(strainScore({ hr: covered, hourlySteps: steps, restingHr: 55 }).trimp).toBe(0);
+  it('takes the larger of HR load and step load per hour (v2)', () => {
+    const steps = [{ hourStartTs: 3600 * 300, steps: 6000 }]; // 100 spm → (100 − 40) / 40 = 1.5 → 90
+    expect(strainScore({ hr: [], hourlySteps: steps }).trimp).toBe(90);
+    const walkingHr = Array.from({ length: 12 }, (_, i) => ({ ts: 3600 * 300 + i * 300, bpm: 95 }));
+    expect(strainScore({ hr: walkingHr, hourlySteps: steps, restingHr: 55 }).trimp).toBe(90); // HR below zones → steps win
+    const run = Array.from({ length: 12 }, (_, i) => ({ ts: 3600 * 300 + i * 300, bpm: 165 }));
+    const runTrimp = strainScore({ hr: run, hourlySteps: [], age: 30, restingHr: 55 }).trimp;
+    expect(strainScore({ hr: run, hourlySteps: steps, age: 30, restingHr: 55 }).trimp).toBe(runTrimp); // not double-counted
+    expect(strainScore({ hr: [], hourlySteps: [{ hourStartTs: 0, steps: 1500 }] }).trimp).toBe(0); // 25 spm: no load
   });
 });
 

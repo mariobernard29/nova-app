@@ -173,10 +173,21 @@ class Y25Session implements DeviceSession {
     return decBigSpo2(f.payload);
   }
 
-  async temperatureHistory() {
-    const f = await this.channel.requestBig(enc.bigTemperature());
-    if (!f.crcOk) throw new ProtocolError('temperature frame CRC mismatch');
-    return decBigTemperature(f.payload);
+  /**
+   * V2 0x25: the request byte selects the day (0 = today, 1 = yesterday, …), one day per frame.
+   * (M0 always sent 0x02 and therefore only ever saw the day before yesterday.)
+   * Stops at the first day the band answers with a different day (out of its range) or no data.
+   */
+  async temperatureHistory(maxDaysBack = 6) {
+    const days: ReturnType<typeof decBigTemperature> = [];
+    for (let d = 0; d <= maxDaysBack; d++) {
+      const f = await this.channel.requestBig(enc.bigTemperature(d));
+      if (!f.crcOk) throw new ProtocolError('temperature frame CRC mismatch');
+      const day = decBigTemperature(f.payload).find((x) => x.daysAgo === d);
+      if (!day) break;
+      days.push(day);
+    }
+    return days;
   }
 
   onEvent(cb: (e: DeviceEvent) => void): Unsubscribe {

@@ -25,7 +25,7 @@ export default function RecoveryScreen() {
   const v = (k: 'hrv' | 'rhr' | 'temp') => data?.vitals.find((x) => x.key === k);
 
   return (
-    <Screen>
+    <Screen tone="recovery">
       <ScreenHeader title="Recovery" />
       <View style={{ alignItems: 'center' }}>
         <ScoreRing

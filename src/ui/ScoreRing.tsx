@@ -109,6 +109,17 @@ export function ScoreRing({
           strokeLinecap="round"
           fill="none"
         />
+        {lit > 0 && (
+          // Soft glow under the lit arc.
+          <Path
+            d={arc(c, c, r, START, START + Math.max(1, (lit / SEGMENTS) * SWEEP))}
+            stroke={lerpColor(stops, Math.max(0, lit - 1) / SEGMENTS)}
+            strokeOpacity={0.14}
+            strokeWidth={stroke * 2.4}
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
         {Array.from({ length: lit }, (_, i) => (
           <Path
             key={i}
@@ -120,9 +131,15 @@ export function ScoreRing({
           />
         ))}
       </Svg>
-      <Text variant="display" style={{ fontSize: valueSize, lineHeight: valueSize * 1.1, fontVariant: ['tabular-nums'] }}>
-        {value === null ? '—' : format(shown)}
-      </Text>
+      {value === null ? (
+        <Text variant="display" tone="tertiary" style={{ fontSize: valueSize * 0.6, lineHeight: valueSize * 1.1 }}>
+          ··
+        </Text>
+      ) : (
+        <Text variant="display" style={{ fontSize: valueSize, lineHeight: valueSize * 1.1, fontVariant: ['tabular-nums'] }}>
+          {format(shown)}
+        </Text>
+      )}
       {size !== 'sm' && label && (
         <Text variant="overline" tone="secondary">
           {label}

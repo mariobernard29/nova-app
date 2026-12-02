@@ -17,7 +17,7 @@ export default function Onboarding() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', paddingVertical: space[6] }}>
-        <Wordmark />
+        <Wordmark variant="lockup" height={26} />
       </View>
       {step === 'welcome' ? (
         <>
