@@ -211,13 +211,12 @@ export function strainScore(i: StrainInputs): StrainResult {
   });
 
   // Steps: with HR only every 5 min, walking rarely reaches the HR zones, so each hour takes the
-  // larger of its HR load and its step load (v2; in v1 steps only counted for hours without HR).
+  // larger of its HR load and its step-volume load (v3).
   const stepsTrimpByHour = new Map<number, number>();
   for (const h of i.hourlySteps) {
-    const cadence = h.steps / 60;
-    const w = clamp((cadence - STRAIN.stepsCadenceFloor) / STRAIN.stepsCadenceScale, 0, STRAIN.stepsMaxWeight);
+    const load = clamp((h.steps - STRAIN.stepsHourFloor) / STRAIN.stepsPerTrimp, 0, STRAIN.stepsMaxTrimpPerHour);
     const hour = Math.floor(h.hourStartTs / 3600);
-    stepsTrimpByHour.set(hour, (stepsTrimpByHour.get(hour) ?? 0) + w * 60);
+    stepsTrimpByHour.set(hour, (stepsTrimpByHour.get(hour) ?? 0) + load);
   }
   let trimp = 0;
   for (const hour of new Set([...hrTrimpByHour.keys(), ...stepsTrimpByHour.keys()]))

@@ -32,16 +32,16 @@ export default function StrainScreen() {
         />
       </View>
       <TileGrid>
-        <StatTile label="Carga (TRIMP)" value={row?.trimp ?? null} sub="Minutos × zona de FC" />
+        <StatTile label="Carga (TRIMP)" value={row?.trimp ?? null} sub="Zonas de FC y pasos" />
         <StatTile label="Carga semanal" value={row?.training_load ?? null} unit="/100" sub="50 = tu ritmo habitual" />
         <StatTile label="Pasos" value={row?.steps?.toLocaleString('es') ?? null} />
         <StatTile label="Calorías" value={row?.kcal ?? null} unit="kcal" />
       </TileGrid>
       <Card>
         <Text variant="label" tone="secondary">
-          Strain mide tu esfuerzo cardiovascular del día en una escala de 0 a 21, según el tiempo que pasas en cada zona de
-          frecuencia cardiaca. La pulsera registra tu FC cada 5 minutos: para entrenamientos, usa la FC en vivo y el Strain será
-          más preciso.
+          Strain mide tu esfuerzo del día en una escala de 0 a 21. Cada hora cuenta lo que más pesó: el tiempo en zonas de
+          frecuencia cardiaca o tu volumen de pasos. La pulsera registra tu FC cada 5 minutos; para entrenamientos, usa la FC en
+          vivo y el Strain será más preciso.
         </Text>
         <Button title="FC en vivo" kind="secondary" onPress={() => router.push('/live-hr')} />
       </Card>

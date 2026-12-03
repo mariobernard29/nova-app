@@ -165,15 +165,23 @@ describe('strain', () => {
     expect(strainScore({ hr: hour(165), hourlySteps: [], age: 30, restingHr: 55 }).score).toBeGreaterThan(run.score);
   });
 
-  it('takes the larger of HR load and step load per hour (v2)', () => {
-    const steps = [{ hourStartTs: 3600 * 300, steps: 6000 }]; // 100 spm → (100 − 40) / 40 = 1.5 → 90
-    expect(strainScore({ hr: [], hourlySteps: steps }).trimp).toBe(90);
+  it('takes the larger of HR load and step-volume load per hour (v3)', () => {
+    const steps = [{ hourStartTs: 3600 * 300, steps: 6000 }]; // (6000 − 100) / 100 = 59
+    expect(strainScore({ hr: [], hourlySteps: steps }).trimp).toBe(59);
     const walkingHr = Array.from({ length: 12 }, (_, i) => ({ ts: 3600 * 300 + i * 300, bpm: 95 }));
-    expect(strainScore({ hr: walkingHr, hourlySteps: steps, restingHr: 55 }).trimp).toBe(90); // HR below zones → steps win
+    expect(strainScore({ hr: walkingHr, hourlySteps: steps, restingHr: 55 }).trimp).toBe(59); // HR below zones → steps win
     const run = Array.from({ length: 12 }, (_, i) => ({ ts: 3600 * 300 + i * 300, bpm: 165 }));
     const runTrimp = strainScore({ hr: run, hourlySteps: [], age: 30, restingHr: 55 }).trimp;
     expect(strainScore({ hr: run, hourlySteps: steps, age: 30, restingHr: 55 }).trimp).toBe(runTrimp); // not double-counted
-    expect(strainScore({ hr: [], hourlySteps: [{ hourStartTs: 0, steps: 1500 }] }).trimp).toBe(0); // 25 spm: no load
+    expect(strainScore({ hr: [], hourlySteps: [{ hourStartTs: 0, steps: 80 }] }).trimp).toBe(0); // basal shuffling
+  });
+
+  it('gives a spread-out 13.5k-step walking day a light-to-moderate Strain (real Y25 shape)', () => {
+    // Hourly steps from the M0 fixture (2026-11-26): no hour above 1,605 steps.
+    const hours = [152, 224, 20, 57, 613, 1244, 1221, 1019, 1605, 1239, 601, 879, 447, 881, 1299, 917, 869, 226];
+    const r = strainScore({ hr: [], hourlySteps: hours.map((steps, k) => ({ hourStartTs: k * 3600, steps })) });
+    expect(r.score).toBeGreaterThan(6);
+    expect(r.score).toBeLessThan(10);
   });
 });
 

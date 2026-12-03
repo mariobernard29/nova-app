@@ -2,7 +2,7 @@
  * Score constants (docs/PLAN.md §5). Wellness estimates, not medical diagnoses.
  * Bump ALGO_VERSION whenever a formula or constant changes: daily_metrics stores it.
  */
-export const ALGO_VERSION = 2; // v2 (1-dic-2026): temperature per day; Strain takes max(HR, steps) per hour
+export const ALGO_VERSION = 3; // v3 (3-dic-2026): step load by hourly volume (real Y25 days are spread-out walking)
 
 export const BASELINE = {
   windowDays: 30,
@@ -58,10 +58,13 @@ export const STRAIN = {
     { from: 0.6, weight: 2 },
     { from: 0.5, weight: 1 },
   ],
-  /** Hourly average cadence (steps/min) where steps start adding load; ~2,400 steps in an hour. */
-  stepsCadenceFloor: 40,
-  stepsCadenceScale: 40,
-  stepsMaxWeight: 3, // capped at Z3
+  /**
+   * Step load by volume: (steps in the hour − floor) / stepsPerTrimp, capped per hour.
+   * Calibrated on real Y25 days (M0 fixture: 13.5k steps, no hour above 1,600) → Strain ≈ 7–8.
+   */
+  stepsHourFloor: 100,
+  stepsPerTrimp: 100,
+  stepsMaxTrimpPerHour: 180, // a Z3 hour
   levels: { moderate: 10, high: 14, allOut: 18 },
 } as const;
 
