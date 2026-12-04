@@ -83,6 +83,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "description": "NŌVA: tu compañera de bienestar para la pulsera Y25. Readiness, Recovery, Sueño y Strain."
+    "description": "NŌVA: tu compañera de bienestar para la pulsera Y25. Readiness, Recovery, Sueño y Strain.",
+    "owner": "mbernard29",
+    "extra": {
+      "eas": {
+        "projectId": "68dbb570-04e4-4f01-b107-289cbf465d3c"
+      }
+    }
   }
 }
