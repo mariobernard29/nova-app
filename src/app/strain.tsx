@@ -6,7 +6,7 @@ import { STRAIN_LABEL } from '@/features/scores/labels';
 import { useHealthData } from '@/features/scores/useHealthData';
 import { weekOf } from '@/features/scores/week';
 import { addDays, localDateOf, localTimeMs, toSec } from '@/lib/dates';
-import { strainScore } from '@/metrics/scores';
+import { maxHrFor, minutesByMaxHrZone } from '@/metrics/scores';
 import { ageOf, useProfile } from '@/stores/profileStore';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer, ScreenHeader, StatTile, TileGrid } from '@/ui/blocks';
@@ -32,11 +32,10 @@ export default function StrainScreen() {
   const { data } = useHealthData((repo) => {
     const row = new MetricsRepo(repo.db).get(today);
     const hr = repo.hrBetween(toSec(localTimeMs(today)), toSec(localTimeMs(addDays(today, 1))));
-    const z = strainScore({ hr, hourlySteps: [], age: profile ? ageOf(profile) : undefined, restingHr: row?.rhr });
-    // Minutes covered by HR samples (5-min history) that fall below zone 1.
-    const covered = hr.length * 5;
-    const inZones = z.minutesByZone.reduce((a, b) => a + b, 0);
-    return { row, week: weekOf(repo.db, today), zones: z.minutesByZone, restorative: Math.max(0, covered - inZones), covered };
+    // Display zones by % of max HR (Strain itself uses %HRR).
+    const m = minutesByMaxHrZone(hr, maxHrFor(profile ? ageOf(profile) : undefined));
+    const covered = m.reduce((a, b) => a + b, 0);
+    return { row, week: weekOf(repo.db, today), zones: m.slice(1), restorative: m[0], covered };
   });
   const row = data?.row ?? null;
 
@@ -68,7 +67,7 @@ export default function StrainScreen() {
                 <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 0.8, flex: 1 }}>
                   {z.label.toUpperCase()}{' '}
                   <Text variant="caption" style={{ color: z.tint }}>
-                    {Math.round((z.min / data.covered) * 100)}%
+                    {z.min > 0 && z.min / data.covered < 0.005 ? '<1' : Math.round((z.min / data.covered) * 100)}%
                   </Text>
                 </Text>
                 <Text variant="label" style={{ fontVariant: ['tabular-nums'], fontWeight: '600' }}>

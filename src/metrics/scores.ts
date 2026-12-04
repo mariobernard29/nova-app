@@ -231,6 +231,29 @@ export function strainScore(i: StrainInputs): StrainResult {
   };
 }
 
+/** Tanaka max HR estimate (or the measured one). */
+export function maxHrFor(age?: number, measured?: number): number {
+  return measured ?? 208 - 0.7 * (age ?? STRAIN.defaultAge);
+}
+
+/**
+ * Display-only time in zones by % of max HR (the convention wearables show):
+ * index 0 = below 50 %, 1..5 = zones 50–60, 60–70, 70–80, 80–90, ≥90 %. Minutes, unrounded.
+ * Strain itself keeps using %HRR (Edwards TRIMP).
+ */
+export function minutesByMaxHrZone(hr: { ts: number; bpm: number }[], maxHr: number): number[] {
+  const out = [0, 0, 0, 0, 0, 0];
+  const sorted = [...hr].sort((a, b) => a.ts - b.ts);
+  sorted.forEach((s, k) => {
+    const next = sorted[k + 1]?.ts ?? s.ts + 300;
+    const minutes = Math.min(300, Math.max(1, next - s.ts)) / 60;
+    const f = s.bpm / maxHr;
+    const zone = f < 0.5 ? 0 : Math.min(5, Math.floor((f - 0.5) * 10) + 1);
+    out[zone] += minutes;
+  });
+  return out;
+}
+
 // ---------------------------------------------------------------- readiness
 
 export interface ReadinessResult {

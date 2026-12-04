@@ -4,6 +4,8 @@ import { baselineOf, zScore } from '../baseline';
 import {
   baselinesFrom,
   healthStatus,
+  maxHrFor,
+  minutesByMaxHrZone,
   midpointFromNoon,
   readinessScore,
   recoveryScore,
@@ -220,5 +222,14 @@ describe('resting HR and health monitor', () => {
     expect(healthStatus(50, b, 2)).toBe('low');
     expect(healthStatus(55, null, 2)).toBe('calibrating');
     expect(healthStatus(null, b, 2)).toBe('no_data');
+  });
+});
+
+describe('time in zones by % of max HR (display)', () => {
+  it('buckets 5-min samples by %HRmax', () => {
+    const max = maxHrFor(30); // 187
+    const hr = [80, 100, 120, 140, 160, 180].map((bpm, k) => ({ ts: k * 300, bpm }));
+    // 80 → <50 %, 100 → 53 % Z1, 120 → 64 % Z2, 140 → 75 % Z3, 160 → 86 % Z4, 180 → 96 % Z5
+    expect(minutesByMaxHrZone(hr, max)).toEqual([5, 5, 5, 5, 5, 5]);
   });
 });
