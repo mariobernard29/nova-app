@@ -26,14 +26,14 @@ function NumberField({
       <Text variant="label" tone="secondary">
         {label}
       </Text>
-      <View style={s.field}>
+      <View style={[s.field, { backgroundColor: color.surface[1], borderColor: color.border.default }]}>
         <TextInput
           value={value}
           onChangeText={(t) => onChange(t.replace(/[^0-9]/g, ''))}
           keyboardType="number-pad"
           maxLength={4}
           accessibilityLabel={label}
-          style={s.input}
+          style={[s.input, { color: color.text.primary }]}
           placeholderTextColor={color.text.tertiary}
         />
         {unit && (
@@ -82,7 +82,11 @@ function Stepper({
       <Text variant="label" tone="secondary">
         {label}
       </Text>
-      <View style={[s.field, { justifyContent: 'space-between' }]}>
+      <View
+        style={[
+          s.field,
+          { justifyContent: 'space-between', backgroundColor: color.surface[1], borderColor: color.border.default },
+        ]}>
         {btn(-step, '−')}
         <Text variant="title" style={{ fontVariant: ['tabular-nums'] }} accessibilityLiveRegion="polite">
           {format(value)}
@@ -103,6 +107,7 @@ export function ProfileForm({
   submitLabel: string;
   onSubmit: (p: Profile) => void;
 }) {
+  const [name, setName] = useState(initial?.name ?? '');
   const [birthYear, setBirthYear] = useState(String(initial?.birthYear ?? ''));
   const [sex, setSex] = useState<Profile['sex']>(initial?.sex ?? 'male');
   const [height, setHeight] = useState(String(initial?.heightCm ?? ''));
@@ -121,6 +126,24 @@ export function ProfileForm({
 
   return (
     <View style={{ gap: space[4] }}>
+      <View style={{ gap: space[1] }}>
+        <Text variant="label" tone="secondary">
+          Nombre
+        </Text>
+        <View style={[s.field, { backgroundColor: color.surface[1], borderColor: color.border.default }]}>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            maxLength={40}
+            autoCapitalize="words"
+            textContentType="givenName"
+            accessibilityLabel="Nombre"
+            placeholder="¿Cómo te llamamos?"
+            placeholderTextColor={color.text.tertiary}
+            style={[s.input, { color: color.text.primary }]}
+          />
+        </View>
+      </View>
       <NumberField
         label="Año de nacimiento"
         value={birthYear}
@@ -176,7 +199,16 @@ export function ProfileForm({
         title={submitLabel}
         disabled={errors.length > 0}
         onPress={() =>
-          onSubmit({ ...initial, birthYear: by, sex, heightCm: h, weightKg: w, sleepGoalMin: sleepGoal, stepsGoal: steps })
+          onSubmit({
+            ...initial,
+            name: name.trim() || undefined,
+            birthYear: by,
+            sex,
+            heightCm: h,
+            weightKg: w,
+            sleepGoalMin: sleepGoal,
+            stepsGoal: steps,
+          })
         }
       />
     </View>
@@ -191,10 +223,8 @@ const s = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: space[4],
     borderRadius: radius.row,
-    backgroundColor: color.surface[1],
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.default,
   },
-  input: { flex: 1, color: color.text.primary, fontSize: 18, paddingVertical: space[3] },
+  input: { flex: 1, fontSize: 18, paddingVertical: space[3] },
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

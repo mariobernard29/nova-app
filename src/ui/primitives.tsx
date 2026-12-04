@@ -19,7 +19,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { color, font, radius, space, type, type TypeVariant } from '@/theme/tokens';
 
-import { Ambient, Glass, glass, type AmbientTone } from './glass';
+import { Glass, glass } from './glass';
 
 export const haptic = {
   selection: () => Platform.OS !== 'web' && void Haptics.selectionAsync(),
@@ -70,13 +70,13 @@ function TopScrim({ height }: { height: number }) {
 export function Screen({
   children,
   scroll = true,
-  tone = 'brand',
   tabBar = false,
   refreshControl,
 }: {
   children: ReactNode;
   scroll?: boolean;
-  tone?: AmbientTone;
+  /** @deprecated screens no longer tint the background; kept so existing call sites compile. */
+  tone?: string;
   /** Leaves room for the floating tab bar. */
   tabBar?: boolean;
   refreshControl?: ScrollViewProps['refreshControl'];
@@ -84,8 +84,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const pad = [styles.content, { paddingTop: insets.top + space[3], paddingBottom: (tabBar ? 112 : space[14]) + insets.bottom }];
   return (
-    <View style={styles.screen}>
-      <Ambient tone={tone} />
+    <View style={[styles.screen, { backgroundColor: color.bg.base }]}>
       {scroll ? (
         <ScrollView contentContainerStyle={pad} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
           {children}
@@ -166,20 +165,12 @@ export function StatusDot({ tone }: { tone: 'success' | 'warning' | 'danger' | '
 }
 
 export function Pill({ children }: { children: ReactNode }) {
-  return <View style={styles.pill}>{children}</View>;
+  return <View style={[styles.pill, { backgroundColor: glass.fill, borderColor: glass.rim }]}>{children}</View>;
 }
 
 export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.base },
+  screen: { flex: 1 },
   content: { padding: space[5], gap: space[4], paddingBottom: space[14] },
-  card: {
-    backgroundColor: color.surface[1],
-    borderRadius: radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.subtle,
-    padding: space[5],
-    gap: space[3],
-  },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 28 },
   button: { height: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[6] },
   pill: {
@@ -190,8 +181,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1] + 2,
     borderRadius: radius.pill,
-    backgroundColor: glass.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rim,
   },
 });

@@ -12,6 +12,8 @@ export interface Profile {
   /** Personal sleep goal; also the base of the sleep need. */
   sleepGoalMin: number;
   stepsGoal: number;
+  /** ms epoch of the last local edit (cloud last-writer-wins). */
+  updatedAt?: number;
 }
 
 const KEY = 'profile.v1';
@@ -22,7 +24,7 @@ interface ProfileState {
   loaded: boolean;
   profile: Profile | null;
   load(): Promise<Profile | null>;
-  save(p: Profile): Promise<void>;
+  save(p: Profile, opts?: { keepTimestamp?: boolean }): Promise<void>;
 }
 
 let loading: Promise<Profile | null> | null = null;
@@ -38,8 +40,9 @@ export const useProfile = create<ProfileState>((set) => ({
     });
     return loading;
   },
-  async save(p) {
-    await kv.set(KEY, JSON.stringify(p));
-    set({ profile: p, loaded: true });
+  async save(p, opts?: { keepTimestamp?: boolean }) {
+    const next = opts?.keepTimestamp ? p : { ...p, updatedAt: Date.now() };
+    await kv.set(KEY, JSON.stringify(next));
+    set({ profile: next, loaded: true });
   },
 }));

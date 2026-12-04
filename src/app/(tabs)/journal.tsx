@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { HABITS, JournalRepo, type HabitKey, type JournalEntry } from '@/db/journalRepo';
+import { MetricsRepo } from '@/db/metricsRepo';
+import { habitImpacts, MIN_DAYS_EACH } from '@/features/journal/insights';
 import { useHealthData } from '@/features/scores/useHealthData';
 import { addDays, localDateOf, localTimeMs } from '@/lib/dates';
 import { useSync } from '@/stores/syncStore';
-import { color, radius, space } from '@/theme/tokens';
+import { color, radius, space, themed } from '@/theme/tokens';
 import { glass } from '@/ui/glass';
-import { haptic, Screen, Text } from '@/ui/primitives';
+import { Card, haptic, Screen, Text } from '@/ui/primitives';
+import { ImpactBar } from '@/ui/visuals';
 
 const MOODS = [
   { v: 1, label: 'Cansado' },
@@ -42,6 +45,10 @@ export default function JournalScreen() {
   const repo = useSync((s) => s.repo);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const { data } = useHealthData((r) => new JournalRepo(r.db).datesWithEntries(days[0], today), [date]);
+  const { data: impacts } = useHealthData(
+    (r) => habitImpacts(new JournalRepo(r.db).all(), new MetricsRepo(r.db).range('1900-01-01', '2999-12-31')),
+    [date],
+  );
   const filled = new Set(data ?? []);
 
   const [entry, setEntry] = useState<Omit<JournalEntry, 'updatedAt'>>({ date, mood: null, notes: '', habits: [] });
@@ -159,51 +166,82 @@ export default function JournalScreen() {
         style={s.notes}
       />
       <Text variant="caption" tone="tertiary">
-        Se guarda automáticamente y solo en este teléfono. Más adelante relacionaremos tus hábitos con tu Recovery y tu sueño.
+        Se guarda automáticamente.
       </Text>
+
+      <Card style={{ gap: space[3] }}>
+        <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
+          IMPACTO EN TU RECOVERY
+        </Text>
+        {impacts && impacts.length > 0 ? (
+          impacts.map((h) => (
+            <View key={h.key} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 0.8 }}>
+                  {h.label.toUpperCase()}
+                </Text>
+                <Text
+                  variant="caption"
+                  style={{ fontWeight: '700', color: h.deltaPct >= 0 ? color.state.success : color.accent.strain }}>
+                  {h.deltaPct > 0 ? '+' : ''}
+                  {h.deltaPct}%
+                </Text>
+              </View>
+              <ImpactBar id={h.key} delta={h.deltaPct} />
+            </View>
+          ))
+        ) : (
+          <Text variant="label" tone="secondary">
+            Marca tus hábitos al menos {MIN_DAYS_EACH} días con y {MIN_DAYS_EACH} sin cada uno, y aquí verás cómo cambian tu
+            Recovery del día siguiente.
+          </Text>
+        )}
+      </Card>
     </Screen>
   );
 }
 
-const s = StyleSheet.create({
-  days: { flexDirection: 'row', gap: space[1] },
-  day: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: space[2],
-    borderRadius: radius.chip,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
-  },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  mood: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: space[3],
-    borderRadius: radius.row,
-    backgroundColor: glass.fill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rimSoft,
-  },
-  chip: {
-    paddingHorizontal: space[3],
-    paddingVertical: space[2],
-    borderRadius: radius.pill,
-    backgroundColor: glass.fill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rim,
-  },
-  notes: {
-    minHeight: 110,
-    padding: space[4],
-    borderRadius: radius.row,
-    backgroundColor: glass.fill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rim,
-    color: color.text.primary,
-    fontSize: 16,
-    textAlignVertical: 'top',
-  },
-});
+const s = themed(() =>
+  StyleSheet.create({
+    days: { flexDirection: 'row', gap: space[1] },
+    day: {
+      flex: 1,
+      alignItems: 'center',
+      gap: 2,
+      paddingVertical: space[2],
+      borderRadius: radius.chip,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: 'transparent',
+    },
+    dot: { width: 5, height: 5, borderRadius: 3 },
+    mood: {
+      flex: 1,
+      alignItems: 'center',
+      gap: 4,
+      paddingVertical: space[3],
+      borderRadius: radius.row,
+      backgroundColor: glass.fill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: glass.rimSoft,
+    },
+    chip: {
+      paddingHorizontal: space[3],
+      paddingVertical: space[2],
+      borderRadius: radius.pill,
+      backgroundColor: glass.fill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: glass.rim,
+    },
+    notes: {
+      minHeight: 110,
+      padding: space[4],
+      borderRadius: radius.row,
+      backgroundColor: glass.fill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: glass.rim,
+      color: color.text.primary,
+      fontSize: 16,
+      textAlignVertical: 'top',
+    },
+  }),
+);

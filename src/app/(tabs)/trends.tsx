@@ -11,15 +11,33 @@ import { TrendLine } from '@/ui/charts';
 import { glass } from '@/ui/glass';
 import { Card, Screen, Text } from '@/ui/primitives';
 
-const METRICS: { key: TrendKey; label: string; tint: string; fmt: (v: number) => string; higherIsBetter: boolean }[] = [
-  { key: 'readiness', label: 'Readiness', tint: color.accent.recovery, fmt: (v) => String(Math.round(v)), higherIsBetter: true },
-  { key: 'recovery', label: 'Recovery', tint: color.accent.recovery, fmt: (v) => `${Math.round(v)} %`, higherIsBetter: true },
-  { key: 'sleep_score', label: 'Sueño', tint: color.accent.sleep, fmt: (v) => String(Math.round(v)), higherIsBetter: true },
-  { key: 'sleep_min', label: 'Horas', tint: color.accent.sleep, fmt: (v) => fmtDuration(v), higherIsBetter: true },
-  { key: 'strain', label: 'Strain', tint: color.accent.sleep, fmt: (v) => v.toFixed(1), higherIsBetter: true },
-  { key: 'hrv', label: 'HRV', tint: color.accent.recovery, fmt: (v) => `${Math.round(v)} ms`, higherIsBetter: true },
-  { key: 'rhr', label: 'FC reposo', tint: color.state.danger, fmt: (v) => `${Math.round(v)} lpm`, higherIsBetter: false },
-  { key: 'steps', label: 'Pasos', tint: color.state.info, fmt: (v) => Math.round(v).toLocaleString('es'), higherIsBetter: true },
+const METRICS: { key: TrendKey; label: string; tint: () => string; fmt: (v: number) => string; higherIsBetter: boolean }[] = [
+  {
+    key: 'readiness',
+    label: 'Readiness',
+    tint: () => color.accent.recovery,
+    fmt: (v) => String(Math.round(v)),
+    higherIsBetter: true,
+  },
+  {
+    key: 'recovery',
+    label: 'Recovery',
+    tint: () => color.accent.recovery,
+    fmt: (v) => `${Math.round(v)} %`,
+    higherIsBetter: true,
+  },
+  { key: 'sleep_score', label: 'Sueño', tint: () => color.accent.sleep, fmt: (v) => String(Math.round(v)), higherIsBetter: true },
+  { key: 'sleep_min', label: 'Horas', tint: () => color.accent.sleep, fmt: (v) => fmtDuration(v), higherIsBetter: true },
+  { key: 'strain', label: 'Strain', tint: () => color.accent.sleep, fmt: (v) => v.toFixed(1), higherIsBetter: true },
+  { key: 'hrv', label: 'HRV', tint: () => color.accent.recovery, fmt: (v) => `${Math.round(v)} ms`, higherIsBetter: true },
+  { key: 'rhr', label: 'FC reposo', tint: () => color.state.danger, fmt: (v) => `${Math.round(v)} lpm`, higherIsBetter: false },
+  {
+    key: 'steps',
+    label: 'Pasos',
+    tint: () => color.state.info,
+    fmt: (v) => Math.round(v).toLocaleString('es'),
+    higherIsBetter: true,
+  },
 ];
 const RANGES = [
   { key: '7', label: '7 días' },
@@ -69,7 +87,7 @@ export default function TrendsScreen() {
         <Text variant="overline" tone="secondary">
           {m.label} · {range} días
         </Text>
-        <TrendLine values={data?.points.map((p) => p.value) ?? []} tint={m.tint} />
+        <TrendLine values={data?.points.map((p) => p.value) ?? []} tint={m.tint()} />
       </Card>
       <TileGrid>
         <StatTile label="Promedio" value={data?.avg != null ? m.fmt(data.avg) : null} />

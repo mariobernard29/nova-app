@@ -35,6 +35,7 @@ export default function RecoveryScreen() {
           format={(x) => `${Math.round(x)}%`}
           caption={row?.recovery_zone ? `Recuperación ${RECOVERY_LABEL[row.recovery_zone].toLowerCase()}` : 'Calibrando'}
           tint={row?.recovery_zone ? ZONE_COLOR[row.recovery_zone] : undefined}
+          captionTint={row?.recovery_zone ? ZONE_COLOR[row.recovery_zone] : undefined}
         />
       </View>
       <Card>

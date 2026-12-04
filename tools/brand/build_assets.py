@@ -55,6 +55,10 @@ def main() -> None:
     tinted(fit(wordmark, 900)).save(BRAND / "wordmark.png")
     tinted(fit(lockup, 1200)).save(BRAND / "lockup.png")
     tinted(fit(wave, 600)).save(BRAND / "wave.png")
+    # Light-theme variants (brand black).
+    tinted(fit(wordmark, 900), BG).save(BRAND / "wordmark-dark.png")
+    tinted(fit(lockup, 1200), BG).save(BRAND / "lockup-dark.png")
+    tinted(fit(wave, 600), BG).save(BRAND / "wave-dark.png")
 
     # App icon (iOS + fallback): ivory wave on brand black, ~58 % of the canvas.
     centered(1024, fit(wave, 600), IVORY, BG).convert("RGB").save(IMAGES / "icon.png")

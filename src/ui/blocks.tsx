@@ -19,7 +19,7 @@ export function ScreenHeader({ title, back = true, right }: { title?: string; ba
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           style={s.headerBtn}>
-          <View style={s.circleBtn}>
+          <View style={[s.circleBtn, { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
             <Icon name="back" size={20} tint={color.text.primary} />
           </View>
         </Pressable>
@@ -45,7 +45,7 @@ export function MetricRow({
   subtitle,
   value,
   valueTint,
-  accent = color.text.secondary,
+  accent,
   onPress,
 }: {
   icon: IconName;
@@ -69,8 +69,8 @@ export function MetricRow({
       }
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <Glass radius={24} padding={14} style={s.row}>
-        <View style={[s.rowIcon, { backgroundColor: `${accent}26` }]}>
-          <Icon name={icon} size={19} tint={accent} />
+        <View style={[s.rowIcon, { backgroundColor: glass.fill }]}>
+          <Icon name={icon} size={19} tint={accent ?? color.icon} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
           <Text variant="title" style={{ fontSize: 16 }}>
@@ -143,7 +143,7 @@ export function SegmentedTabs<T extends string>({
   onChange: (k: T) => void;
 }) {
   return (
-    <View style={s.segmented} accessibilityRole="tablist">
+    <View style={[s.segmented, { backgroundColor: glass.fill, borderColor: glass.rimSoft }]} accessibilityRole="tablist">
       {options.map((o) => {
         const active = o.key === value;
         return (
@@ -184,9 +184,7 @@ const s = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: glass.fillStrong,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rim,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   rowIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
@@ -194,12 +192,10 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: glass.fill,
     borderRadius: radius.pill,
     padding: 4,
     gap: 4,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: glass.rimSoft,
   },
   segment: {
     flex: 1,

@@ -31,6 +31,14 @@ function wrap(db: SQLite.SQLiteDatabase): SqlDb {
 }
 
 let repo: Promise<HealthRepo> | null = null;
+let rawDb: SQLite.SQLiteDatabase | null = null;
+
+export async function wipeHealthData(): Promise<void> {
+  await rawDb?.closeAsync().catch(() => undefined);
+  rawDb = null;
+  repo = null;
+  await SQLite.deleteDatabaseAsync('nova-web.db').catch(() => undefined);
+}
 
 export function getHealthRepo(): Promise<HealthRepo> {
   repo ??= (async () => {
@@ -45,7 +53,8 @@ export function getHealthRepo(): Promise<HealthRepo> {
     }
     sessionStorage.removeItem('nova.isolationReload');
     // Await the async open so the wa-sqlite worker is loaded before the sync API is used.
-    const sql = wrap(await SQLite.openDatabaseAsync('nova-web.db'));
+    rawDb = await SQLite.openDatabaseAsync('nova-web.db');
+    const sql = wrap(rawDb);
     migrate(sql);
     return new HealthRepo(sql);
   })().catch((e) => {

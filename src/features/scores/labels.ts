@@ -11,7 +11,18 @@ export const READINESS_PHRASE = {
   attention: 'Tu cuerpo pide descanso. Considera un día suave.',
 } as const;
 export const RECOVERY_LABEL = { high: 'Alta', medium: 'Media', low: 'Baja' } as const;
-export const ZONE_COLOR = { high: color.state.success, medium: color.state.warning, low: color.state.danger } as const;
+/** Live getters: resolve against the active theme at render time. */
+export const ZONE_COLOR = {
+  get high() {
+    return color.state.success;
+  },
+  get medium() {
+    return color.state.warning;
+  },
+  get low() {
+    return color.state.danger;
+  },
+};
 export const STRAIN_LABEL = { light: 'Ligero', moderate: 'Moderado', high: 'Alto', all_out: 'Máximo' } as const;
 export const HEALTH_LABEL: Record<HealthStatus, string> = {
   within: 'En tu rango',
@@ -21,11 +32,21 @@ export const HEALTH_LABEL: Record<HealthStatus, string> = {
   no_data: 'Sin datos',
 };
 export const HEALTH_COLOR: Record<HealthStatus, string> = {
-  within: color.state.success,
-  elevated: color.state.warning,
-  low: color.state.warning,
-  calibrating: color.text.tertiary,
-  no_data: color.text.tertiary,
+  get within() {
+    return color.state.success;
+  },
+  get elevated() {
+    return color.state.warning;
+  },
+  get low() {
+    return color.state.warning;
+  },
+  get calibrating() {
+    return color.text.tertiary;
+  },
+  get no_data() {
+    return color.text.tertiary;
+  },
 };
 
 export function sleepLabel(score: number | null): string {

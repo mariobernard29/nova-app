@@ -35,7 +35,7 @@ export default function SleepScreen() {
           value={row?.sleep_score ?? null}
           label="Sueño"
           caption={sleepLabel(row?.sleep_score ?? null)}
-          theme="strain"
+          tint={color.accent.sleep}
           size="md"
         />
         {night && (

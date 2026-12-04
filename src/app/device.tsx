@@ -131,6 +131,7 @@ export default function DeviceScreen() {
             )}
             <Button title="Tus datos" kind="secondary" onPress={() => router.push('/data')} />
             <Button title="Perfil" kind="secondary" onPress={() => router.push('/profile')} />
+            <Button title="Cuenta, nube y privacidad" kind="secondary" onPress={() => router.push('/account')} />
             <Button title="Desvincular" kind="danger" onPress={confirmUnpair} />
             {d.transportKind === 'mock' && d.status === 'connected' && (
               <Button title="Simular desconexión (dev)" kind="ghost" onPress={() => d.simulateDrop()} />

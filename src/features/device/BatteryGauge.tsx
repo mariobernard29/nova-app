@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { color, radius } from '@/theme/tokens';
+import { color, radius, themed } from '@/theme/tokens';
 import { Text } from '@/ui/primitives';
 
 export function BatteryGauge({ level, charging }: { level: number; charging: boolean }) {
@@ -18,17 +18,19 @@ export function BatteryGauge({ level, charging }: { level: number; charging: boo
   );
 }
 
-const s = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center' },
-  body: {
-    width: 34,
-    height: 16,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: color.text.secondary,
-    padding: 2,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: radius.chip / 5 },
-  cap: { width: 2.5, height: 7, marginLeft: 1.5, borderRadius: 1, backgroundColor: color.text.secondary },
-});
+const s = themed(() =>
+  StyleSheet.create({
+    wrap: { flexDirection: 'row', alignItems: 'center' },
+    body: {
+      width: 34,
+      height: 16,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      borderColor: color.text.secondary,
+      padding: 2,
+      overflow: 'hidden',
+    },
+    fill: { height: '100%', borderRadius: radius.chip / 5 },
+    cap: { width: 2.5, height: 7, marginLeft: 1.5, borderRadius: 1, backgroundColor: color.text.secondary },
+  }),
+);

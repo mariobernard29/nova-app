@@ -9,6 +9,7 @@ import type { HealthRepo } from '@/db/healthRepo';
 import { syncHistory, type SyncProgress, type SyncResult } from '@/sync/engine';
 import { recomputeMetrics } from '@/sync/recompute';
 
+import { useAuth } from './authStore';
 import { useDevice } from './deviceStore';
 import { useHeartRate } from './heartRateStore';
 import { ageOf, useProfile } from './profileStore';
@@ -130,6 +131,7 @@ export const useSync = create<SyncState>((set, get) => {
           } catch (e) {
             console.warn('[scores] recompute failed', e);
           }
+          void useAuth.getState().syncCloud(); // no-op when signed out
         }
         set({
           last: { at: Date.now(), status: r.status, items: r.items },

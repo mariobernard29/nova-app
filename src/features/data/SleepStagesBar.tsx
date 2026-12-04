@@ -4,7 +4,7 @@ import type { SleepStageName } from '@/db/healthRepo';
 import { color, radius, space } from '@/theme/tokens';
 import { Text } from '@/ui/primitives';
 
-const STAGE_COLOR: Record<SleepStageName, string> = { ...color.sleepStage, unknown: color.text.tertiary };
+const stageColor = (s: SleepStageName) => (s === 'unknown' ? color.text.tertiary : color.sleepStage[s]);
 export const STAGE_LABEL: Record<SleepStageName, string> = {
   awake: 'Despierto',
   rem: 'REM',
@@ -19,7 +19,7 @@ export function SleepStagesBar({ segments }: { segments: { minutes: number; stag
   return (
     <View style={s.bar} accessibilityLabel="Etapas de sueño de la noche">
       {segments.map((seg, i) => (
-        <View key={i} style={{ flex: seg.minutes / total, backgroundColor: STAGE_COLOR[seg.stage] }} />
+        <View key={i} style={{ flex: seg.minutes / total, backgroundColor: stageColor(seg.stage) }} />
       ))}
     </View>
   );
@@ -30,7 +30,7 @@ export function StageLegend({ byStage, asleepMin }: { byStage: Record<SleepStage
     <View style={s.legend}>
       {(['deep', 'light', 'rem', 'awake'] as const).map((st) => (
         <View key={st} style={s.item}>
-          <View style={[s.dot, { backgroundColor: STAGE_COLOR[st] }]} />
+          <View style={[s.dot, { backgroundColor: stageColor(st) }]} />
           <Text variant="caption" tone="secondary">
             {STAGE_LABEL[st]} {fmtMin(byStage[st])}
             {st !== 'awake' && asleepMin ? ` · ${Math.round((byStage[st] / asleepMin) * 100)} %` : ''}

@@ -10,7 +10,8 @@ import { fmtMin } from './SleepStagesBar';
 
 const READINESS_LABEL = { optimal: 'Óptimo', good: 'Bueno', fair: 'Regular', attention: 'Pon atención' } as const;
 const STRAIN_LABEL = { light: 'Ligero', moderate: 'Moderado', high: 'Alto', all_out: 'Máximo' } as const;
-const ZONE_COLOR = { high: color.state.success, medium: color.state.warning, low: color.state.danger } as const;
+const zoneColor = (z: 'high' | 'medium' | 'low') =>
+  ({ high: color.state.success, medium: color.state.warning, low: color.state.danger })[z];
 
 const weekday = (date: string) => new Date(localTimeMs(date)).toLocaleDateString('es', { weekday: 'short', day: 'numeric' });
 
@@ -71,7 +72,7 @@ export function ScoresCard({ scores, calibrationNights }: { scores: DailyMetrics
           label="Recovery"
           value={today?.recovery ?? null}
           unit=" %"
-          tint={today?.recovery_zone ? ZONE_COLOR[today.recovery_zone] : undefined}
+          tint={today?.recovery_zone ? zoneColor(today.recovery_zone) : undefined}
         />
         <Mini label="Sueño" value={today?.sleep_score ?? null} tint={color.accent.sleep} />
         <Mini label="Strain" value={today?.strain?.toFixed(1) ?? null} />

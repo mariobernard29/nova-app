@@ -49,6 +49,19 @@ export class JournalRepo {
     );
   }
 
+  /** All entries (for cloud sync). */
+  all(): JournalEntry[] {
+    return this.db
+      .all<{ date: string }>('SELECT date FROM journal_entries ORDER BY date')
+      .map((r) => this.get(r.date)!)
+      .filter(Boolean);
+  }
+
+  /** Writes an entry keeping its own updatedAt (cloud restore / merge). */
+  put(e: JournalEntry) {
+    this.save(e, e.updatedAt * 1000);
+  }
+
   datesWithEntries(from: LocalDate, to: LocalDate): LocalDate[] {
     return this.db
       .all<{ date: string }>(

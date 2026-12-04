@@ -4,10 +4,11 @@ import { View } from 'react-native';
 
 import { HeartPulse } from '@/features/heart/HeartPulse';
 import { HrChart } from '@/features/heart/HrChart';
+import { GlowRing } from '@/ui/visuals';
 import { formatDuration } from '@/features/heart/liveSeries';
 import { useDevice } from '@/stores/deviceStore';
 import { useHeartRate, type LivePhase } from '@/stores/heartRateStore';
-import { space } from '@/theme/tokens';
+import { color, space } from '@/theme/tokens';
 import { ScreenHeader } from '@/ui/blocks';
 import { Button, Card, haptic, Pill, Row, Screen, StatusDot, Text } from '@/ui/primitives';
 
@@ -98,22 +99,29 @@ export default function LiveHrScreen() {
         </View>
 
         <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space[3],
-            justifyContent: 'center',
-            paddingVertical: space[2],
-          }}
+          style={{ alignItems: 'center', paddingVertical: space[2] }}
           accessible
           accessibilityLabel={live.bpm ? `${live.bpm} latidos por minuto` : 'Sin lectura'}>
-          <HeartPulse bpm={live.phase === 'live' ? live.bpm : null} size={36} />
-          <Text variant="display" style={{ fontVariant: ['tabular-nums'] }}>
-            {live.phase === 'live' && live.bpm ? live.bpm : '--'}
-          </Text>
-          <Text variant="title" tone="secondary" style={{ alignSelf: 'flex-end', marginBottom: space[3] }}>
-            lpm
-          </Text>
+          <GlowRing size={240} active={live.phase === 'live'}>
+            <Text
+              variant="caption"
+              style={{
+                fontWeight: '700',
+                letterSpacing: 1.8,
+                color: live.phase === 'live' ? color.accent.recovery : color.text.secondary,
+              }}>
+              {live.phase === 'live' ? 'EN VIVO' : phaseLabel(live.phase, live.status).toUpperCase()}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <HeartPulse bpm={live.phase === 'live' ? live.bpm : null} size={28} />
+              <Text variant="display" style={{ fontSize: 64, lineHeight: 70, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                {live.phase === 'live' && live.bpm ? live.bpm : '--'}
+              </Text>
+            </View>
+            <Text variant="label" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+              lpm{live.startedAt && running ? ` · ${formatDuration(now - live.startedAt)}` : ''}
+            </Text>
+          </GlowRing>
         </View>
 
         <HrChart points={live.series.points} now={Math.max(now, live.series.points.at(-1)?.t ?? 0)} />

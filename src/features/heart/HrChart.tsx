@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { color, radius, space } from '@/theme/tokens';
+import { color, radius, space, themed } from '@/theme/tokens';
 import { Text } from '@/ui/primitives';
 
 import type { HrPoint } from './liveSeries';
@@ -57,9 +57,11 @@ export function HrChart({
   );
 }
 
-const s = StyleSheet.create({
-  plot: { flexDirection: 'row', alignItems: 'flex-end', gap: 1, overflow: 'hidden' },
-  slot: { flex: 1, justifyContent: 'flex-end', height: '100%' },
-  bar: { backgroundColor: color.state.danger, borderTopLeftRadius: radius.chip / 4, borderTopRightRadius: radius.chip / 4 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[2] },
-});
+const s = themed(() =>
+  StyleSheet.create({
+    plot: { flexDirection: 'row', alignItems: 'flex-end', gap: 1, overflow: 'hidden' },
+    slot: { flex: 1, justifyContent: 'flex-end', height: '100%' },
+    bar: { backgroundColor: color.state.danger, borderTopLeftRadius: radius.chip / 4, borderTopRightRadius: radius.chip / 4 },
+    axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[2] },
+  }),
+);

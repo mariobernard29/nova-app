@@ -5,7 +5,23 @@ import Svg, { Path } from 'react-native-svg';
 import { color } from '@/theme/tokens';
 
 export type IconName =
-  'today' | 'trends' | 'activity' | 'journal' | 'moon' | 'heart' | 'bolt' | 'pulse' | 'chevron' | 'settings' | 'back' | 'band';
+  | 'today'
+  | 'trends'
+  | 'activity'
+  | 'journal'
+  | 'moon'
+  | 'heart'
+  | 'bolt'
+  | 'pulse'
+  | 'chevron'
+  | 'settings'
+  | 'back'
+  | 'band'
+  | 'person'
+  | 'sun'
+  | 'ring'
+  | 'shield'
+  | 'info';
 
 const PATHS: Record<IconName, string[]> = {
   today: ['M12 3a9 9 0 1 0 9 9', 'M12 7v5l3 2'],
@@ -23,6 +39,21 @@ const PATHS: Record<IconName, string[]> = {
     'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   ],
   band: ['M8 3h8l1 4H7l1-4z', 'M8 21h8l1-4H7l1 4z', 'M6 7h12v10H6z'],
+  person: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
+  sun: [
+    'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    'M12 2v2',
+    'M12 20v2',
+    'M4.9 4.9l1.4 1.4',
+    'M17.7 17.7l1.4 1.4',
+    'M2 12h2',
+    'M20 12h2',
+    'M4.9 19.1l1.4-1.4',
+    'M17.7 6.3l1.4-1.4',
+  ],
+  ring: ['M7 18.5A8 8 0 1 1 17 18.5'],
+  shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z'],
+  info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v6', 'M12 7.5v.5'],
 };
 
 export function Icon({

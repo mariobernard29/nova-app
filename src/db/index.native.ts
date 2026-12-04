@@ -76,12 +76,31 @@ async function open(): Promise<HealthRepo> {
   const cipher = db.getFirstSync<{ cipher_version: string }>('PRAGMA cipher_version');
   if (!cipher?.cipher_version) throw new DatabaseNotEncryptedError();
   db.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  rawDb = db;
   const sql = wrap(db);
   migrate(sql);
   return new HealthRepo(sql);
 }
 
 let repo: Promise<HealthRepo> | null = null;
+let rawDb: SQLite.SQLiteDatabase | null = null;
+
+/** Deletes every health record on this phone: the encrypted DB file and its key (Ajustes → Privacidad). */
+export async function wipeHealthData(): Promise<void> {
+  try {
+    rawDb?.closeSync();
+  } catch {
+    // already closed
+  }
+  rawDb = null;
+  repo = null;
+  try {
+    SQLite.deleteDatabaseSync(DB_NAME);
+  } catch {
+    // nothing to delete
+  }
+  await SecureStore.deleteItemAsync(KEY_ID);
+}
 
 export function getHealthRepo(): Promise<HealthRepo> {
   repo ??= open().catch((e) => {
