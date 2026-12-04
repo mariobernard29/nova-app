@@ -57,3 +57,10 @@ example
 modules/*/android/build/
 modules/*/android/.gradle/
 modules/*/android/.cxx/
+
+# Store credentials (EAS Submit)
+secrets/
+*.p8
+*.p12
+*.keystore
+*.jks

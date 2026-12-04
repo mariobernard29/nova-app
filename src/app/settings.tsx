@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { PRIVACY_URL } from '@/lib/links';
 import { RING_METRICS, RING_ORDER, useRings, type RingKey } from '@/features/scores/rings';
 import { useAuth } from '@/stores/authStore';
 import { useBackground } from '@/stores/backgroundStore';
@@ -220,7 +221,8 @@ export default function SettingsScreen() {
 
       <Section title="Acerca de">
         <SettingRow icon="info" title="Versión" value={Constants.expoConfig?.version ?? '0.1.0'} />
-        <SettingRow icon="heart" title="Cómo calculamos tus scores" onPress={() => router.push('/recovery' as Href)} last />
+        <SettingRow icon="heart" title="Cómo calculamos tus scores" onPress={() => router.push('/recovery' as Href)} />
+        <SettingRow icon="shield" title="Política de privacidad" onPress={() => Linking.openURL(PRIVACY_URL)} last />
       </Section>
 
       <Disclaimer />

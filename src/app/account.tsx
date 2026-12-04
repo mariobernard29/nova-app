@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { ago } from '@/features/device/status';
+import { PRIVACY_URL } from '@/lib/links';
 import { useAuth } from '@/stores/authStore';
 import { color, radius, space, themed } from '@/theme/tokens';
 import { Disclaimer, ScreenHeader, SegmentedTabs } from '@/ui/blocks';
@@ -116,7 +117,14 @@ export default function AccountScreen() {
           {mode === 'signup' && (
             <Text variant="caption" tone="tertiary">
               Al crear tu cuenta aceptas que NŌVA guarde en la nube tus resúmenes de salud para respaldarlos. Puedes borrarlos
-              cuando quieras.
+              cuando quieras.{' '}
+              <Text
+                variant="caption"
+                accessibilityRole="link"
+                onPress={() => void Linking.openURL(PRIVACY_URL)}
+                style={{ color: color.text.primary, textDecorationLine: 'underline' }}>
+                Política de privacidad
+              </Text>
             </Text>
           )}
           <Button

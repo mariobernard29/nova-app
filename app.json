@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "nova",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0B0B0B",
+    "backgroundColor": "#000000",
     "ios": {
       "bundleIdentifier": "com.novahealth.app",
       "supportsTablet": false,
@@ -24,7 +24,13 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "single",
@@ -43,9 +49,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B0B0B",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon-light.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [
@@ -56,12 +66,23 @@
           "bluetoothAlwaysPermission": "NŌVA usa Bluetooth para conectarse con tu pulsera y sincronizar tu frecuencia cardiaca, sueño y actividad."
         }
       ],
-      ["expo-sqlite", { "useSQLCipher": true }],
-      ["expo-secure-store", { "configureAndroidBackup": true }]
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "description": "NŌVA: tu compañera de bienestar para la pulsera Y25. Readiness, Recovery, Sueño y Strain."
   }
 }

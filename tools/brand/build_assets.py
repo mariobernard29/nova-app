@@ -68,6 +68,8 @@ def main() -> None:
     centered(1024, fit(wave, 520), (255, 255, 255)).save(IMAGES / "android-icon-monochrome.png")
     # Splash mark and favicon.
     centered(400, fit(wave, 360), IVORY).save(IMAGES / "splash-icon.png")
+    # Light-theme splash: the same mark in brand black (shown on a white background).
+    centered(400, fit(wave, 360), BG).save(IMAGES / "splash-icon-light.png")
     centered(48, fit(wave, 40), IVORY, BG).save(IMAGES / "favicon.png")
     print("ok", wordmark.size, lockup.size, wave.size)
 

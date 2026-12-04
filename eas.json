@@ -9,12 +9,31 @@
     },
     "development-mock": {
       "extends": "development",
-      "env": { "EXPO_PUBLIC_DEVICE": "mock" },
-      "ios": { "simulator": true }
+      "env": {
+        "EXPO_PUBLIC_DEVICE": "mock"
+      },
+      "ios": {
+        "simulator": true
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
     },
-    "production": {}
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "./secrets/play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {}
+    }
   }
 }
