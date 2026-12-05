@@ -59,7 +59,7 @@ export function SettingRow({
         { opacity: pressed ? 0.6 : 1 },
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
       ]}>
-      {icon && <Icon name={icon} size={20} tint={tint ?? color.icon} />}
+      {icon && <Icon name={icon} size={20} tint={tint ?? color.text.primary} />}
       <View style={{ flex: 1, gap: 2, paddingVertical: subtitle ? 10 : 0 }}>
         <Text variant="body" style={tint ? { color: tint } : undefined}>
           {title}

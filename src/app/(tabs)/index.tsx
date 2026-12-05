@@ -1,7 +1,6 @@
 import { router, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { MetricsRepo } from '@/db/metricsRepo';
 import { ago } from '@/features/device/status';
@@ -20,109 +19,44 @@ import { color, space } from '@/theme/tokens';
 import { Disclaimer } from '@/ui/blocks';
 import { Glass, glass } from '@/ui/glass';
 import { Icon, type IconName } from '@/ui/icons';
-import { Button, Card, haptic, Screen, Text } from '@/ui/primitives';
+import { Button, Card, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
 import { HeartArt, ParticleOrb, StressGauge } from '@/ui/visuals';
 import { Wordmark } from '@/ui/Wordmark';
 
 const greeting = (h: number) => (h < 6 ? 'Buenas noches' : h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches');
 
-function BatteryGlyph({ level, size = 1 }: { level: number | null; size?: number }) {
-  const w = 22 * size;
-  const h = 11 * size;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <View
-        style={{
-          width: w,
-          height: h,
-          borderRadius: 3 * size,
-          borderWidth: 1.5,
-          borderColor: color.text.secondary,
-          padding: 1.5 * size,
-        }}>
-        <View
-          style={{
-            width: `${Math.max(6, Math.min(100, level ?? 0))}%`,
-            height: '100%',
-            borderRadius: 1.5 * size,
-            backgroundColor: color.state.success,
-          }}
-        />
-      </View>
-      <View
-        style={{ width: 2 * size, height: 4 * size, marginLeft: 1, borderRadius: 1, backgroundColor: color.text.secondary }}
-      />
-    </View>
-  );
-}
-
-/** Always a green dot + battery %. Tapping opens a bubble with connection, last sync and a bigger battery. */
-function BatteryChip() {
-  const d = useDevice();
-  const lastSync = useSync((s) => s.last);
-  const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
-  const level = d.battery?.level ?? null;
-  if (!d.remembered) return <View style={{ width: 64 }} />;
-  const connected = d.status === 'connected';
-
-  return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Batería ${level ?? 'desconocida'} por ciento. Ver estado de la pulsera`}
-        hitSlop={8}
-        onPress={() => {
-          haptic.selection();
-          setOpen(true);
-        }}
-        style={[s.chip, { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
-        <View style={[s.dot, { backgroundColor: color.state.success }]} />
-        <Text variant="label" style={{ fontVariant: ['tabular-nums'], fontWeight: '600' }}>
-          {level === null ? '–' : `${level}%`}
-        </Text>
-      </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Cerrar">
-          <View
-            style={[s.bubble, { top: insets.top + 60, backgroundColor: color.bg.elevated, borderColor: color.border.default }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-              <BatteryGlyph level={level} size={2} />
-              <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-                {level === null ? '–' : `${level}%`}
-              </Text>
-            </View>
-            <Text variant="title">{d.remembered.name}</Text>
-            <Text variant="label" tone="secondary">
-              {connected ? 'Conectada' : 'Sin conexión por ahora'}
-              {lastSync ? ` · sincronizada ${ago(lastSync.at)}` : ''}
-            </Text>
-            {lastSync && (
-              <Text variant="caption" tone="tertiary">
-                Última sincronización a las{' '}
-                {new Date(lastSync.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setOpen(false);
-                router.push('/device');
-              }}>
-              <Text variant="label" style={{ color: color.icon, marginTop: space[1] }}>
-                Ver mi pulsera
-              </Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
-    </>
-  );
-}
-
 const hhmm = (sec: number) => new Date(sec * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
+
+/** Today's steps: a blue pill with the count and a bar that fills toward the daily goal. */
+function StepsActivity({ steps, goal }: { steps: number; goal: number }) {
+  const pct = goal > 0 ? Math.min(1, steps / goal) : 0;
+  const blue = color.state.info;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Pasos: ${steps} de ${goal}`}
+      onPress={() => router.push('/activity' as Href)}
+      style={[s.activity, { backgroundColor: glass.fill, flexDirection: 'column', alignItems: 'stretch', gap: space[2] }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <View style={[s.activityPill, { backgroundColor: blue }]}>
+          <Icon name="walk" size={16} tint="#FFFFFF" />
+          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] }}>{steps.toLocaleString('es')}</Text>
+        </View>
+        <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2 }}>
+          PASOS
+        </Text>
+        <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+          {pct >= 1 ? '¡Meta cumplida!' : `Meta ${goal.toLocaleString('es')}`}
+        </Text>
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: glass.track, overflow: 'hidden', marginHorizontal: 4, marginBottom: 2 }}>
+        <View style={{ width: `${Math.round(pct * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: blue }} />
+      </View>
+    </Pressable>
+  );
+}
 
 function Eyebrow({ children, right }: { children: string; right?: React.ReactNode }) {
   return (
@@ -287,7 +221,8 @@ export default function TodayScreen() {
 
   const night = data?.night ?? null;
   const todayRow = data?.today ?? null;
-  const ringInput = { night, today: todayRow, stepsGoal: profile?.stepsGoal ?? 8000 };
+  const stepsGoal = profile?.stepsGoal ?? 8000;
+  const ringInput = { night, today: todayRow, stepsGoal };
   const scored = night?.status === 'ok';
   const missingNights = Math.max(0, BASELINE.minNights - (data?.calibrationNights ?? 0));
   const now = new Date();
@@ -312,7 +247,7 @@ export default function TodayScreen() {
           enabled={connected}
         />
       }>
-      {/* Header: profile · centered wordmark · battery */}
+      {/* Header: profile · centered wordmark (the band and its battery live in the tab bar) */}
       <View style={s.header}>
         <Pressable
           accessibilityRole="button"
@@ -331,7 +266,7 @@ export default function TodayScreen() {
         <View style={s.headerCenter} pointerEvents="none">
           <Wordmark height={15} />
         </View>
-        <BatteryChip />
+        <View style={{ width: 40 }} />
       </View>
 
       <View style={{ gap: 2, marginTop: space[2] }}>
@@ -436,11 +371,8 @@ export default function TodayScreen() {
                   </Text>
                 </View>
               </Pressable>
-            ) : (
-              <Text variant="label" tone="secondary">
-                Aún no hay actividades registradas hoy.
-              </Text>
-            )}
+            ) : null}
+            <StepsActivity steps={todayRow?.steps ?? 0} goal={stepsGoal} />
             <View style={{ flexDirection: 'row', gap: space[2] }}>
               <Pressable
                 accessibilityRole="button"
@@ -577,30 +509,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  bubble: {
-    position: 'absolute',
-    right: 16,
-    width: 260,
-    padding: space[5],
-    gap: space[2],
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
   },
   rings: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space[1] },
   review: {

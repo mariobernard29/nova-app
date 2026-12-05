@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { alarmEnc, daysFromMask, daysMask, decodeAlarms, encodeAlarmRecord, MAX_BAND_ALARMS } from '../alarms';
+import { decDeviceEvent } from '../decoders';
 import { crc16Modbus } from '../framing';
 
 describe('band alarms (V2 0x2C)', () => {
@@ -38,5 +39,25 @@ describe('band alarms (V2 0x2C)', () => {
 
   it('tolerates truncated answers', () => {
     expect(decodeAlarms([0x01, 2, 4, 0x80, 0x10]).alarms).toEqual([]);
+  });
+});
+
+describe('Y25 captures (2026-12-05)', () => {
+  const hex = (h: string) => Array.from(h.match(/../g)!, (b) => parseInt(b, 16));
+
+  it('decodes the list the band returned (named + unnamed record)', () => {
+    expect(decodeAlarms(hex('010206819001414204822001')).alarms).toEqual([
+      { enabled: true, days: [0], hour: 6, minute: 40, label: 'AB' },
+      { enabled: true, days: [1], hour: 4, minute: 48 },
+    ]);
+  });
+
+  it('encodes the write the band accepted and rang (all days, 11:45)', () => {
+    const w = alarmEnc.write([{ enabled: true, hour: 11, minute: 45, days: [0, 1, 2, 3, 4, 5, 6] }]);
+    expect(Array.from(w.slice(6))).toEqual(hex('020104ffc102'));
+  });
+
+  it('reads the alarm-ringing event', () => {
+    expect(decDeviceEvent(hex('733400000000000000000000000000a7'))).toEqual({ event: 'alarm_ring' });
   });
 });

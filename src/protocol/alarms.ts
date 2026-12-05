@@ -1,6 +1,7 @@
 /**
- * Band alarms (V2 frame kind 0x2C). Layout from the community protocol notes (docs/PLAN.md §2.3), not yet
- * confirmed on the Y25 itself:
+ * Band alarms (V2 frame kind 0x2C). Layout from the community protocol notes (docs/PLAN.md §2.3), verified on
+ * the Y25 (FW 1.00.29, 2026-12-05): write echoes [0x02], read returns the list, weekday bit0 = Monday,
+ * the band vibrates at the minute (event 0x73 0x34) and its button silences it locally:
  *   request  : op (0x01 read | 0x02 write), count, records…
  *   record   : len (= 4 + name bytes), flags (bit7 enabled · bits0-6 weekdays, bit0 = Monday), minute of day u16 LE, name
  * The band rings by itself (vibration) and the user silences it with the side button.

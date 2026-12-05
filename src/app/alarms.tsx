@@ -128,7 +128,7 @@ export default function AlarmsScreen() {
       />
 
       <Glass style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
-        <Icon name="vibrate" size={22} tint={color.icon} />
+        <Icon name="vibrate" size={22} tint={color.text.primary} />
         <Text variant="label" tone="secondary" style={{ flex: 1 }}>
           Tu Nova Band vibra a la hora de cada alarma, aunque el teléfono esté lejos o apagado. Presiona su botón para
           apagarla.
@@ -182,7 +182,7 @@ export default function AlarmsScreen() {
 
       <View style={{ gap: space[2] }}>
         <Button
-          title={store.testing ? 'Vibrará en ~1 min…' : 'Probar en mi pulsera'}
+          title={store.testing && store.testAt ? `Vibrará a las ${fmtClock({ hour: new Date(store.testAt).getHours(), minute: new Date(store.testAt).getMinutes() })}…` : 'Probar en mi pulsera'}
           kind="secondary"
           disabled={!connected || store.testing}
           onPress={() => void store.testBand().then(setTested)}
@@ -198,6 +198,11 @@ export default function AlarmsScreen() {
                   ? 'Alarmas guardadas en tu pulsera.'
                   : 'Las alarmas se guardan en tu pulsera al conectarse.'}
         </Text>
+        {store.testReport && (
+          <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
+            {store.testReport}
+          </Text>
+        )}
       </View>
 
       <AlarmSheet key={editing?.id ?? 'none'} alarm={editing} onClose={() => setEditing(null)} />

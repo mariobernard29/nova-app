@@ -34,7 +34,8 @@ export type IconName =
   | 'health'
   | 'vibrate'
   | 'phone'
-  | 'drop';
+  | 'drop'
+  | 'walk';
 
 const PATHS: Record<IconName, string[]> = {
   today: ['M12 3a9 9 0 1 0 9 9', 'M12 7v5l3 2'],
@@ -77,6 +78,7 @@ const PATHS: Record<IconName, string[]> = {
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M6.5 7l1 13h9l1-13'],
   battery: ['M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M21 10.5v3'],
   health: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', 'M8 11.5h2.2l1.2-2 1.6 4 1.2-2H16'],
+  walk: ['M13.5 6a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5z', 'M9.5 21l2.5-6', 'M12 15l-0.8-5 3.3-1.5 2 4 2.5 1.2', 'M11.2 10L8 11.8 7 15', 'M12 15l2.8 2.2 0.7 3.8'],
   vibrate: ['M8 4h8v16H8z', 'M4 8v8', 'M20 8v8', 'M2 10v4', 'M22 10v4'],
   phone: ['M7 3h10v18H7z', 'M11 18h2'],
   drop: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],

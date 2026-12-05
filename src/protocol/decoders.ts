@@ -74,6 +74,9 @@ export type DeviceEvent =
   | { event: 'live_activity'; steps: number; kcal: number; distanceM: number }
   /** Side button pressed (opcode 0x02, sent by bands with a button). */
   | { event: 'button'; code: number }
+  /** A band alarm started ringing (0x73 0x34, seen on the Y25 at the alarm minute). The Y25 silences it with
+   *  its button locally and sends nothing for the press. */
+  | { event: 'alarm_ring' }
   | { event: 'unknown'; sub: number };
 
 export function decDeviceEvent(p: Bytes): DeviceEvent {
@@ -86,6 +89,8 @@ export function decDeviceEvent(p: Bytes): DeviceEvent {
       return { event: 'new_steps' };
     case 0x0c:
       return { event: 'battery', level: p[2], charging: p[3] === 1 };
+    case 0x34:
+      return { event: 'alarm_ring' };
     case 0x12:
       return { event: 'live_activity', steps: u24be(p, 2), kcal: u24be(p, 5) / 10, distanceM: u24be(p, 8) };
     default:

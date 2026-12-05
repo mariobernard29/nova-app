@@ -70,7 +70,7 @@ export function MetricRow({
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <Glass radius={24} padding={14} style={s.row}>
         <View style={[s.rowIcon, { backgroundColor: glass.fill }]}>
-          <Icon name={icon} size={19} tint={accent ?? color.icon} />
+          <Icon name={icon} size={19} tint={accent ?? color.text.primary} />
         </View>
         <View style={{ flex: 1, gap: 1 }}>
           <Text variant="title" style={{ fontSize: 16 }}>

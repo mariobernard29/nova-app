@@ -129,7 +129,7 @@ export default function SettingsScreen() {
       <Section title="Apariencia">
         <View style={{ padding: space[4], gap: space[3] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-            <Icon name="sun" size={20} tint={color.icon} />
+            <Icon name="sun" size={20} tint={color.text.primary} />
             <Text variant="body">Tema</Text>
           </View>
           <SegmentedTabs<ThemePref>

@@ -1,5 +1,5 @@
 /**
- * Bottom bar: a rounded dark bar with four tabs (outline icon over its label) and, beside it, a round
+ * Bottom bar: a rounded dark bar with four tabs (outline icon over its label; Home uses the NŌVA wave) and, beside it, a round
  * button with the band — its ring shows the battery — that opens the band's page.
  */
 import { router, type Href } from 'expo-router';
@@ -16,6 +16,9 @@ import { haptic, Text } from './primitives';
 
 const BAND_LIGHT = require('../../assets/brand/band-line.png');
 const BAND_DARK = require('../../assets/brand/band-line-dark.png');
+/** NŌVA wave isotype (monochrome; tinted with the tab colour). */
+const WAVE = require('../../assets/brand/wave.png');
+const WAVE_RATIO = 1024 / 456;
 
 export const TAB_META: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Inicio', icon: 'home' },
@@ -129,13 +132,16 @@ export function NovaTabBar({ state, navigateToTab }: BottomTabBarProps) {
                 navigateToTab(route.key);
               }}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-              <Icon name={meta.icon} size={22} tint={tint} />
+              {route.name === 'index' ? (
+                <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>
+                  <Image source={WAVE} style={{ width: 26, height: 26 / WAVE_RATIO, tintColor: tint }} resizeMode="contain" />
+                </View>
+              ) : (
+                <Icon name={meta.icon} size={22} tint={tint} />
+              )}
               <Text variant="caption" style={{ color: tint, fontWeight: focused ? '700' : '500', fontSize: 11, letterSpacing: 0.2 }}>
                 {meta.label}
               </Text>
-              {focused && (
-                <View style={{ position: 'absolute', top: 6, width: 4, height: 4, borderRadius: 2, backgroundColor: color.state.success }} />
-              )}
             </Pressable>
           );
         })}

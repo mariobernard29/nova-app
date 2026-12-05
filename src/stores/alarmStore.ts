@@ -45,6 +45,9 @@ interface AlarmState extends Persisted {
   /** Android 12+: exact alarms need a special-access permission for the phone alarm. */
   exactAllowed: boolean;
   testing: boolean;
+  /** When the test alarm should ring, and what the band answered when read back. */
+  testAt: number | null;
+  testReport: string | null;
 
   load(): Promise<void>;
   saveAlarm(a: UserAlarm): Promise<void>;
@@ -55,8 +58,10 @@ interface AlarmState extends Persisted {
   skipPlanToday(): Promise<void>;
   syncBand(): Promise<void>;
   applySchedules(): Promise<void>;
-  /** Writes a test alarm one minute from now, then restores the list. */
+  /** Writes a test alarm for the next minute (at least 60 s away), reads it back, then restores the list. */
   testBand(): Promise<boolean>;
+  /** Makes the band ring by itself at the next whole minute (≥ 10 s away); returns that time, or null. */
+  ringBandSoon(): Promise<number | null>;
   refreshExact(): void;
 }
 
@@ -97,6 +102,8 @@ export const useAlarms = create<AlarmState>((set, get) => {
     lastBandSync: null,
     exactAllowed: true,
     testing: false,
+    testAt: null,
+    testReport: null,
 
     load() {
       loadPromise ??= (async () => {
@@ -182,18 +189,44 @@ export const useAlarms = create<AlarmState>((set, get) => {
     async testBand() {
       const session = useDevice.getState().session();
       if (!session) return false;
-      set({ testing: true });
-      const at = new Date(Date.now() + 60_000);
+      // Next whole minute at least 60 s away, on every weekday (rules out a weekday-bit mismatch).
+      const at = new Date(Math.ceil((Date.now() + 60_000) / 60_000) * 60_000);
+      const test = { enabled: true, hour: at.getHours(), minute: at.getMinutes(), days: [0, 1, 2, 3, 4, 5, 6], label: TEST_LABEL };
+      set({ testing: true, testAt: at.getTime(), testReport: null });
       try {
-        await session.setAlarms(
-          bandList([{ enabled: true, hour: at.getHours(), minute: at.getMinutes(), days: [weekdayOf(at)], label: TEST_LABEL }]),
-        );
-        // Restore the real list once the test alarm has rung.
-        setTimeout(() => void get().syncBand().finally(() => set({ testing: false })), 150_000);
-        return true;
+        await session.setAlarms(bandList([test]));
       } catch (e) {
         set({ testing: false, band: 'error', bandError: e instanceof Error ? e.message : String(e) });
         return false;
+      }
+      // Read the list back: tells us whether this firmware stores alarms at all.
+      let report: string;
+      try {
+        const back = await session.alarms();
+        const found = back.some((a) => a.hour === test.hour && a.minute === test.minute);
+        report = found
+          ? `La pulsera guardó la prueba (${back.length} alarma${back.length === 1 ? '' : 's'}).`
+          : `La pulsera respondió con ${back.length} alarma${back.length === 1 ? '' : 's'}, sin la prueba.`;
+      } catch (e) {
+        report = `La pulsera no respondió a la lectura de alarmas (${e instanceof Error ? e.message : String(e)}).`;
+      }
+      set({ testReport: report });
+      console.log('[alarms] test', fmtClock(test), report);
+      // Restore the real list once the test alarm has had time to ring.
+      setTimeout(() => void get().syncBand().finally(() => set({ testing: false })), at.getTime() - Date.now() + 90_000);
+      return true;
+    },
+
+    async ringBandSoon() {
+      const session = useDevice.getState().session();
+      if (!session) return null;
+      const at = new Date(Math.ceil((Date.now() + 10_000) / 60_000) * 60_000);
+      const now = { enabled: true, hour: at.getHours(), minute: at.getMinutes(), days: [0, 1, 2, 3, 4, 5, 6], label: 'NOVA' };
+      try {
+        await session.setAlarms(bandList([now]));
+        return at.getTime();
+      } catch {
+        return null;
       }
     },
 
