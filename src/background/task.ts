@@ -3,6 +3,8 @@
  * It shares the app's JS runtime when the app is alive, or boots the stores itself after a cold start.
  */
 import { NovaBackground } from '../../modules/nova-background';
+import { smartWakeTask } from './smartWake';
+import { useAlarms } from '@/stores/alarmStore';
 import { useDevice } from '@/stores/deviceStore';
 import { useSync } from '@/stores/syncStore';
 
@@ -26,11 +28,13 @@ function waitFor(cond: () => boolean, timeoutMs: number): Promise<boolean> {
   });
 }
 
-export async function backgroundSyncTask(data?: { trigger?: string }): Promise<void> {
+export async function backgroundSyncTask(data?: { trigger?: string; windowEnd?: number }): Promise<void> {
   const trigger = data?.trigger ?? 'background';
+  if (trigger === 'smart-wake') return smartWakeTask(data?.windowEnd || Date.now() + 30 * 60_000);
   try {
     await useDevice.getState().init();
     await useSync.getState().init();
+    await useAlarms.getState().load(); // keeps the band alarms and the planner schedule current
     const device = useDevice.getState();
     if (!device.remembered) return;
 

@@ -11,7 +11,9 @@ import { MockTransport } from '@/devices/mock/MockTransport';
 import { backoffMs } from '@/devices/reconnect';
 import { adapterByModel, adapterFor, allNamePrefixes } from '@/devices/registry';
 import type { DeviceInfo, DeviceModel, DeviceSession } from '@/devices/types';
+import { lowBatteryAlert, lowBatteryText, NO_ALERTS, type LowBatteryState } from '@/features/device/lowBattery';
 import { kv } from '@/lib/kv';
+import { notifyNow } from '@/lib/notifications';
 import type { Battery } from '@/protocol';
 
 import { ageOf, useProfile } from './profileStore';
@@ -53,6 +55,19 @@ interface DeviceState {
 }
 
 const KEY = 'device.remembered.v1';
+const LOW_KEY = 'device.lowBattery.v1';
+
+/** Notifies once at 20 % and once more at 10 % per discharge (state kept across restarts). */
+async function checkLowBattery(level: number, charging: boolean, name: string) {
+  const raw = await kv.get(LOW_KEY);
+  const st = raw ? (JSON.parse(raw) as LowBatteryState) : NO_ALERTS;
+  const { alert, next } = lowBatteryAlert(level, charging, st);
+  if (next.warned !== st.warned || next.critical !== st.critical) await kv.set(LOW_KEY, JSON.stringify(next));
+  if (alert) {
+    const t = lowBatteryText(alert, level, name);
+    await notifyNow(t.title, t.body).catch(() => undefined);
+  }
+}
 const BATTERY_POLL_MS = 10 * 60 * 1000;
 const SCAN_SECONDS = 12;
 
@@ -82,6 +97,11 @@ export const useDevice = create<DeviceState>((set, get) => {
     set({ nextRetryAt: null });
   };
 
+  const setBattery = (level: number, charging: boolean) => {
+    set({ battery: { level, charging, at: Date.now() } });
+    void checkLowBattery(level, charging, 'Nova Band');
+  };
+
   const dropSession = () => {
     sessionUnsubs.splice(0).forEach((u) => u());
     if (batteryTimer) clearInterval(batteryTimer);
@@ -103,7 +123,7 @@ export const useDevice = create<DeviceState>((set, get) => {
     session = s;
     sessionUnsubs.push(
       s.onEvent((e) => {
-        if (e.event === 'battery') set({ battery: { level: e.level, charging: e.charging, at: Date.now() } });
+        if (e.event === 'battery') setBattery(e.level, e.charging);
       }),
     );
     set({ status: 'connected', info: s.info, lastError: null, reconnectAttempt: 0, nextRetryAt: null });
@@ -259,7 +279,7 @@ export const useDevice = create<DeviceState>((set, get) => {
       if (!session) return;
       try {
         const b = await session.battery();
-        set({ battery: { ...b, at: Date.now() } });
+        setBattery(b.level, b.charging);
       } catch (e) {
         set({ lastError: friendly(e) });
       }

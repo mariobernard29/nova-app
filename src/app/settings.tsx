@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { PRIVACY_URL } from '@/lib/links';
 import { RING_METRICS, RING_ORDER, useRings, type RingKey } from '@/features/scores/rings';
@@ -13,65 +13,9 @@ import { useTheme, type ThemePref } from '@/stores/themeStore';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer, ScreenHeader, SegmentedTabs } from '@/ui/blocks';
 import { Glass, glass } from '@/ui/glass';
-import { Icon, type IconName } from '@/ui/icons';
+import { Icon } from '@/ui/icons';
+import { Section, SettingRow, Toggle } from '@/ui/list';
 import { haptic, Screen, Text } from '@/ui/primitives';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: space[2] }}>
-      <Text variant="overline" tone="secondary" style={{ paddingHorizontal: space[1] }}>
-        {title}
-      </Text>
-      <Glass padding={0} radius={22}>
-        {children}
-      </Glass>
-    </View>
-  );
-}
-
-function SettingRow({
-  icon,
-  title,
-  value,
-  onPress,
-  right,
-  last,
-}: {
-  icon: IconName;
-  title: string;
-  value?: string;
-  onPress?: () => void;
-  right?: ReactNode;
-  last?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={value ? `${title}: ${value}` : title}
-      disabled={!onPress}
-      onPress={() => {
-        haptic.light();
-        onPress?.();
-      }}
-      style={({ pressed }) => [
-        s.row,
-        { opacity: pressed ? 0.6 : 1 },
-        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
-      ]}>
-      <Icon name={icon} size={20} tint={color.icon} />
-      <Text variant="body" style={{ flex: 1 }}>
-        {title}
-      </Text>
-      {value ? (
-        <Text variant="label" tone="secondary" numberOfLines={1} style={{ maxWidth: 170 }}>
-          {value}
-        </Text>
-      ) : null}
-      {right}
-      {onPress && <Icon name="chevron" size={16} tint={color.text.tertiary} />}
-    </Pressable>
-  );
-}
 
 function RingPicker({ slot, onClose }: { slot: 0 | 1 | 2 | null; onClose: () => void }) {
   const rings = useRings();
@@ -169,20 +113,14 @@ export default function SettingsScreen() {
           value={device.battery ? `${device.battery.level}%` : undefined}
           onPress={() => router.push(device.remembered ? '/device' : '/pair')}
         />
+        <SettingRow icon="alarm" title="Alarmas" onPress={() => router.push('/alarms' as Href)} />
+        <SettingRow icon="bed" title="Planificador de sueño" onPress={() => router.push('/sleep-planner' as Href)} />
         <SettingRow icon="pulse" title="Frecuencia cardiaca en vivo" onPress={() => router.push('/live-hr')} />
         {bg.supported && (
           <SettingRow
             icon="activity"
             title="Sincronizar en segundo plano"
-            right={
-              <Switch
-                value={bg.enabled}
-                onValueChange={(v) => void bg.setEnabled(v)}
-                trackColor={{ true: color.brand[500], false: color.surface[3] }}
-                thumbColor="#FFFFFF"
-                accessibilityLabel="Sincronizar en segundo plano"
-              />
-            }
+            right={<Toggle value={bg.enabled} onChange={(v) => void bg.setEnabled(v)} label="Sincronizar en segundo plano" />}
           />
         )}
         <SettingRow icon="trends" title="Datos sincronizados" onPress={() => router.push('/data')} last />
@@ -232,7 +170,6 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], minHeight: 54 },
   avatar: {
     width: 56,
     height: 56,

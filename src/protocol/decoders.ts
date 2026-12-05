@@ -72,6 +72,8 @@ export type DeviceEvent =
   | { event: 'new_hr' | 'new_spo2' | 'new_steps' }
   | { event: 'battery'; level: number; charging: boolean }
   | { event: 'live_activity'; steps: number; kcal: number; distanceM: number }
+  /** Side button pressed (opcode 0x02, sent by bands with a button). */
+  | { event: 'button'; code: number }
   | { event: 'unknown'; sub: number };
 
 export function decDeviceEvent(p: Bytes): DeviceEvent {

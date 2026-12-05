@@ -1,5 +1,8 @@
-import { View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
 
+import { fmtClock, fmtIn, nextWake, suggestedBedtime } from '@/features/alarms/plan';
 import { SleepStagesBar, StageLegend } from '@/features/data/SleepStagesBar';
 import { sleepSummary } from '@/features/data/summary';
 import { fmtDuration, sleepLabel } from '@/features/scores/labels';
@@ -7,13 +10,56 @@ import { useHealthData } from '@/features/scores/useHealthData';
 import { weekOf } from '@/features/scores/week';
 import { localDateOf, localTimeMs } from '@/lib/dates';
 import { MetricsRepo } from '@/db/metricsRepo';
+import { useNow } from '@/lib/useNow';
+import { planNeedMin, useAlarms } from '@/stores/alarmStore';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer, ScreenHeader, StatTile, TileGrid } from '@/ui/blocks';
 import { WeeklyBars } from '@/ui/charts';
-import { Card, Screen, Text } from '@/ui/primitives';
+import { Glass } from '@/ui/glass';
+import { Icon } from '@/ui/icons';
+import { Card, haptic, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
 
 const hhmm = (ts: number) => new Date(ts * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+
+/** Planner summary: tonight's suggested bedtime and the next wake-up; opens the planner. */
+function PlannerCard() {
+  const alarms = useAlarms();
+  useEffect(() => {
+    void alarms.load();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = alarms.plan;
+  const bed = suggestedBedtime(plan.wake, planNeedMin());
+  const now = useNow();
+  const next = nextWake(plan, new Date(now));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Planificador de sueño"
+      onPress={() => {
+        haptic.light();
+        router.push('/sleep-planner' as Href);
+      }}>
+      <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <Icon name="bed" size={24} tint={color.accent.sleep} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
+            PLANIFICADOR DE SUEÑO
+          </Text>
+          <Text variant="title">
+            {plan.enabled ? `Acuéstate a las ${fmtClock(bed)}` : 'Planea tu noche'}
+          </Text>
+          <Text variant="caption" tone="tertiary">
+            {plan.enabled && next
+              ? `${plan.windowMin ? 'Despertar inteligente' : 'Alarma'} ${fmtClock(plan.wake)} · ${fmtIn(next.wake.getTime() - now)}`
+              : 'Hora de dormir sugerida y alarma en sueño ligero'}
+          </Text>
+        </View>
+        <Icon name="chevron" size={16} tint={color.text.tertiary} />
+      </Glass>
+    </Pressable>
+  );
+}
 
 export default function SleepScreen() {
   const today = localDateOf(new Date());
@@ -51,6 +97,8 @@ export default function SleepScreen() {
           </Text>
         )}
       </View>
+
+      <PlannerCard />
 
       {night ? (
         <>

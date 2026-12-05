@@ -3,7 +3,7 @@
  * History (0x15/0x43/V2) is simulated in M3; here: battery, time/capabilities, settings, find, live HR.
  */
 import { addDays, localDateOf } from '@/lib/dates';
-import { BigKind, fromHex, makePacket, MeasureType, Op, u32le, UUID } from '@/protocol';
+import { alarmEnc, BigKind, decodeAlarms, fromHex, makeBigPacket, makePacket, MeasureType, Op, u32le, UUID } from '@/protocol';
 
 import {
   activityPackets,
@@ -86,6 +86,8 @@ export class FakeY25 {
     return simulateDay(addDays(localDateOf(now), -daysAgo), now);
   }
 
+  alarms: import('@/protocol').BandAlarm[] = [];
+
   private replyAll(packets: Uint8Array[]) {
     for (const p of packets) this.reply(p);
   }
@@ -107,6 +109,14 @@ export class FakeY25 {
     if (kind === BigKind.Sleep)
       return this.replyBig(sleepFrame(days.filter((x) => x.d.sleep).map((x) => ({ daysAgo: x.daysAgo, sleep: x.d.sleep! }))));
     if (kind === BigKind.Spo2) return this.replyBig(spo2Frame(days.map((x) => ({ daysAgo: x.daysAgo, spo2: x.d.spo2 }))));
+    if (kind === BigKind.Alarms) {
+      // Keeps the list like the band would; a read answers op 0x01 + the stored records.
+      const payload = data.slice(6);
+      if (payload[0] === 0x02) this.alarms = decodeAlarms(payload).alarms;
+      const stored = alarmEnc.write(this.alarms).slice(6);
+      stored[0] = payload[0] ?? 0x01;
+      return this.replyBig(makeBigPacket(BigKind.Alarms, stored));
+    }
     if (kind === BigKind.Temperature) {
       // Like the real Y25: the request byte selects one day; out-of-range days answer with today.
       const want = data[6] ?? 0;

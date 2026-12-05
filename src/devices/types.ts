@@ -4,7 +4,7 @@
  */
 import type { BleTransport, ScanResult, Unsubscribe } from '@/ble/types';
 import type { LocalDate } from '@/lib/dates';
-import type { ActivityRecord, Battery, Capabilities, DeviceEvent, HrDay, SleepDay, Spo2Day, TemperatureDay } from '@/protocol';
+import type { ActivityRecord, BandAlarm, Battery, Capabilities, DeviceEvent, HrDay, SleepDay, Spo2Day, TemperatureDay } from '@/protocol';
 
 export type DeviceModel = 'yawell-y25';
 
@@ -56,6 +56,10 @@ export interface DeviceSession {
   setTime(now?: Date): Promise<Capabilities>;
   setUserProfile(p: UserProfile): Promise<void>;
   findDevice(): Promise<void>;
+  /** Alarms stored on the band (it vibrates on its own; the side button silences it). */
+  alarms(): Promise<BandAlarm[]>;
+  /** Replaces the band's whole alarm list. */
+  setAlarms(list: BandAlarm[]): Promise<void>;
   /** Continuous 1 Hz HR (0x69 type 6). 0 bpm while the sensor warms up (~11 s). Holds the channel until stop(). */
   liveHeartRate(onSample: (s: HrSample) => void): LiveHeartRate;
   /** One-off HR measurement (0x69 type 1): ~26 s of warm-up, then the first reading. */

@@ -29,6 +29,7 @@ class NovaSyncService : Service() {
     private const val NOTIFICATION_ID = 4625
     const val ACTION_START = "com.novahealth.background.START"
     const val ACTION_TICK = "com.novahealth.background.TICK"
+    const val ACTION_SMART = "com.novahealth.background.SMART_WAKE"
     private const val PREFS = "nova_background"
 
     @Volatile
@@ -51,6 +52,11 @@ class NovaSyncService : Service() {
       prefs(ctx).edit().putBoolean("enabled", false).apply()
       (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(tickIntent(ctx))
       ctx.stopService(Intent(ctx, NovaSyncService::class.java))
+    }
+
+    /** After a smart wake-up: keep running only if background sync is on. */
+    fun stopIfDisabled(ctx: Context) {
+      if (!prefs(ctx).getBoolean("enabled", false)) ctx.stopService(Intent(ctx, NovaSyncService::class.java))
     }
 
     fun updateText(ctx: Context, text: String) {
@@ -115,7 +121,8 @@ class NovaSyncService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    if (!prefs(this).getBoolean("enabled", false)) {
+    val smart = intent?.action == ACTION_SMART
+    if (!smart && !prefs(this).getBoolean("enabled", false)) {
       stopSelf()
       return START_NOT_STICKY
     }
@@ -132,8 +139,9 @@ class NovaSyncService : Service() {
       return START_NOT_STICKY
     }
     running = true
-    scheduleNext()
+    if (prefs(this).getBoolean("enabled", false)) scheduleNext()
     when (intent?.action) {
+      ACTION_SMART -> runSyncTask("smart-wake", intent.getLongExtra("windowEnd", 0L))
       ACTION_START -> Unit // the app is open; it syncs on its own
       ACTION_TICK -> runSyncTask("background")
       else -> runSyncTask("restart") // restarted by the system (START_STICKY) or after boot
@@ -151,11 +159,11 @@ class NovaSyncService : Service() {
     )
   }
 
-  private fun runSyncTask(trigger: String) {
+  private fun runSyncTask(trigger: String, windowEnd: Long = 0L) {
     prefs(this).edit().putLong("lastTickAt", System.currentTimeMillis()).apply()
     try {
       HeadlessJsTaskService.acquireWakeLockNow(this)
-      startService(Intent(this, NovaSyncTaskService::class.java).putExtra("trigger", trigger))
+      startService(Intent(this, NovaSyncTaskService::class.java).putExtra("trigger", trigger).putExtra("windowEnd", windowEnd))
     } catch (e: Exception) {
       Log.w(TAG, "could not start sync task", e)
     }

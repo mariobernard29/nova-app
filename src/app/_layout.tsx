@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { initNotifications } from '@/lib/notifications';
+import { useAlarms } from '@/stores/alarmStore';
 import { useAuth } from '@/stores/authStore';
 import { useBackground } from '@/stores/backgroundStore';
 import { useDevice } from '@/stores/deviceStore';
@@ -25,7 +27,7 @@ export default function RootLayout() {
     void initAuth();
     void loadProfile()
       .then(() => init())
-      .then(() => Promise.all([initSync(), initBackground()]));
+      .then(() => Promise.all([initSync(), initBackground(), useAlarms.getState().load(), initNotifications()]));
   }, [init, initSync, initBackground, loadProfile, initAuth, loadTheme]);
 
   setScheme(scheme);
@@ -63,6 +65,8 @@ export default function RootLayout() {
         <Stack.Screen name="recovery" />
         <Stack.Screen name="strain" />
         <Stack.Screen name="health" />
+        <Stack.Screen name="alarms" />
+        <Stack.Screen name="sleep-planner" />
       </Stack>
     </ThemeProvider>
   );

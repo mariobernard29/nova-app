@@ -21,7 +21,20 @@ export type IconName =
   | 'sun'
   | 'ring'
   | 'shield'
-  | 'info';
+  | 'info'
+  | 'alarm'
+  | 'bell'
+  | 'bed'
+  | 'home'
+  | 'sync'
+  | 'close'
+  | 'plus'
+  | 'trash'
+  | 'battery'
+  | 'health'
+  | 'vibrate'
+  | 'phone'
+  | 'drop';
 
 const PATHS: Record<IconName, string[]> = {
   today: ['M12 3a9 9 0 1 0 9 9', 'M12 7v5l3 2'],
@@ -54,6 +67,19 @@ const PATHS: Record<IconName, string[]> = {
   ring: ['M7 18.5A8 8 0 1 1 17 18.5'],
   shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z'],
   info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v6', 'M12 7.5v.5'],
+  alarm: ['M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M12 9v4l2.5 1.5', 'M4 4l3 2.5', 'M20 4l-3 2.5'],
+  bell: ['M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z', 'M10 20.5a2 2 0 0 0 4 0'],
+  bed: ['M3 18V7', 'M3 14h18v4', 'M21 14v-2a3 3 0 0 0-3-3h-7v5', 'M7 11.5a1.5 1.5 0 1 0 0-.01'],
+  home: ['M4 11l8-7 8 7', 'M6 9.5V20h12V9.5', 'M10 20v-5h4v5'],
+  sync: ['M20 12a8 8 0 0 1-14.3 4.9', 'M4 12A8 8 0 0 1 18.3 7.1', 'M18.5 3v4.3h-4.3', 'M5.5 21v-4.3h4.3'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  trash: ['M4 7h16', 'M9 7V4h6v3', 'M6.5 7l1 13h9l1-13'],
+  battery: ['M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M21 10.5v3'],
+  health: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', 'M8 11.5h2.2l1.2-2 1.6 4 1.2-2H16'],
+  vibrate: ['M8 4h8v16H8z', 'M4 8v8', 'M20 8v8', 'M2 10v4', 'M22 10v4'],
+  phone: ['M7 3h10v18H7z', 'M11 18h2'],
+  drop: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],
 };
 
 export function Icon({

@@ -31,6 +31,26 @@ class NovaBackgroundModule : Module() {
 
     Function("lastTickAt") { NovaSyncService.prefs(context).getLong("lastTickAt", 0L).toDouble() }
 
+    Function("scheduleWake") { windowStartMs: Double, wakeMs: Double, smart: Boolean, ringPhone: Boolean ->
+      NovaAlarm.schedule(context, windowStartMs.toLong(), wakeMs.toLong(), smart, ringPhone)
+    }
+
+    Function("cancelWake") { NovaAlarm.cancel(context) }
+
+    Function("cancelFallbackRing") { NovaAlarm.cancelFallbackRing(context) }
+
+    Function("ringNow") { title: String, text: String -> NovaAlarm.ring(context, title, text) }
+
+    Function("stopRinging") { NovaAlarm.stop(context) }
+
+    Function("isRinging") { NovaAlarm.isRinging(context) }
+
+    Function("canScheduleExactAlarms") { NovaAlarm.canScheduleExact(context) }
+
+    Function("openExactAlarmSettings") { NovaAlarm.openExactAlarmSettings(context) }
+
+    Function("smartWakeDone") { NovaSyncService.stopIfDisabled(context) }
+
     Function("isIgnoringBatteryOptimizations") {
       (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
     }

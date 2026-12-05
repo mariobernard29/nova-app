@@ -4,6 +4,10 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Sleep planner: exact wake-up alarms and the alarm screen over the lock screen. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.VIBRATE" />
 
   <application>
     <!-- Keeps the BLE link alive and schedules periodic syncs (docs/PLAN.md §3.3). -->
@@ -14,6 +18,10 @@
     <!-- Runs the JS sync task (Headless JS) on each tick. -->
     <service
       android:name="com.novahealth.background.NovaSyncTaskService"
+      android:exported="false" />
+    <!-- Rings the wake-up alarm and handles its "Detener" action. -->
+    <receiver
+      android:name="com.novahealth.background.NovaAlarmReceiver"
       android:exported="false" />
     <receiver
       android:name="com.novahealth.background.NovaBootReceiver"

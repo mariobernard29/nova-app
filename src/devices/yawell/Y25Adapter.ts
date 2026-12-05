@@ -2,6 +2,8 @@ import type { BleTransport, Unsubscribe } from '@/ble/types';
 import { parseLocalDate, type LocalDate } from '@/lib/dates';
 import {
   ActivityCollector,
+  alarmEnc,
+  decodeAlarms,
   decBattery,
   decBigSleep,
   decBigSpo2,
@@ -18,6 +20,7 @@ import {
   UUID,
   wallClockOf,
   wallMidnightEpoch,
+  type BandAlarm,
   type Capabilities,
   type DeviceEvent,
 } from '@/protocol';
@@ -80,6 +83,19 @@ class Y25Session implements DeviceSession {
 
   findDevice() {
     return this.channel.command(enc.findDevice());
+  }
+
+  async alarms(): Promise<BandAlarm[]> {
+    const f = await this.channel.requestBig(alarmEnc.read(), 8000);
+    if (!f.crcOk) throw new ProtocolError('alarms frame CRC mismatch');
+    return decodeAlarms(f.payload).alarms;
+  }
+
+  async setAlarms(list: BandAlarm[]): Promise<void> {
+    // The band echoes the write; some firmwares stay silent, so a missing echo is not an error.
+    await this.channel.requestBig(alarmEnc.write(list), 6000).catch((e: Error) => {
+      if (!(e instanceof TimeoutError)) throw e;
+    });
   }
 
   liveHeartRate(onSample: (s: HrSample) => void) {
@@ -227,7 +243,7 @@ export interface Y25AdapterOptions {
 export function createY25Adapter(opts: Y25AdapterOptions = {}): DeviceAdapter {
   return {
     model: 'yawell-y25',
-    displayName: 'NŌVA Band (Yawell Y25)',
+    displayName: 'Nova Band Y25',
     namePrefixes: ['Y25_'],
     matches: (r) => /^Y25_[0-9A-F]{4}$/i.test(r.name),
 
@@ -247,6 +263,7 @@ export function createY25Adapter(opts: Y25AdapterOptions = {}): DeviceAdapter {
           },
           (p) => {
             if (p[0] === Op.DeviceEvent) session?.emit(decDeviceEvent(p));
+            else if (p[0] === Op.Button) session?.emit({ event: 'button', code: p[1] });
           },
           opts.log,
         );

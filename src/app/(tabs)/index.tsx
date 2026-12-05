@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MetricsRepo } from '@/db/metricsRepo';
 import { ago } from '@/features/device/status';
-import { vitalsFor } from '@/features/scores/health';
+import { vitalsFor, type Vital } from '@/features/scores/health';
 import { sleepSummary } from '@/features/data/summary';
-import { fmtDuration, READINESS_LABEL, READINESS_PHRASE, ZONE_COLOR } from '@/features/scores/labels';
+import { READINESS_LABEL, READINESS_PHRASE, ZONE_COLOR } from '@/features/scores/labels';
 import { RING_METRICS, useRings } from '@/features/scores/rings';
 import { useHealthData } from '@/features/scores/useHealthData';
 import { nightDateFor } from '@/features/scores/week';
@@ -135,23 +135,33 @@ function Eyebrow({ children, right }: { children: string; right?: React.ReactNod
   );
 }
 
-function VitalLine({
+/** Dashboard row: metric · value, with your 30-day average and an arrow (green when it is the better side). */
+function DashRow({
   icon,
   label,
   value,
-  sub,
+  avg,
+  better,
+  diff,
   last,
 }: {
   icon: IconName;
   label: string;
   value: string;
-  sub?: string;
+  avg?: string;
+  /** +1 if higher is better, −1 if lower is better. */
+  better?: 1 | -1;
+  /** value − average, to pick the arrow. */
+  diff?: number | null;
   last?: boolean;
 }) {
+  const up = diff != null && diff > 0;
+  const showArrow = diff != null && Math.abs(diff) > 0.0001;
+  const good = showArrow && better ? (up ? better === 1 : better === -1) : null;
   return (
     <View
       style={[
-        { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
+        { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[1] },
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
       ]}>
       <Icon name={icon} size={18} tint={color.text.tertiary} />
@@ -159,16 +169,70 @@ function VitalLine({
         {label.toUpperCase()}
       </Text>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
-          {value}
-        </Text>
-        {sub ? (
-          <Text variant="caption" tone="tertiary">
-            {sub}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text variant="title" style={{ fontVariant: ['tabular-nums'], fontWeight: '700' }}>
+            {value}
+          </Text>
+          {showArrow && (
+            <Text style={{ fontSize: 10, color: good === null ? color.text.tertiary : good ? color.state.success : color.state.warning }}>
+              {up ? '▲' : '▼'}
+            </Text>
+          )}
+        </View>
+        {avg ? (
+          <Text variant="caption" tone="tertiary" style={{ fontVariant: ['tabular-nums'] }}>
+            {avg}
           </Text>
         ) : null}
       </View>
     </View>
+  );
+}
+
+const VITAL_META: Record<'rhr' | 'hrv' | 'spo2' | 'temp', { short: string; icon: IconName }> = {
+  rhr: { short: 'FC REP', icon: 'heart' },
+  hrv: { short: 'VFC', icon: 'pulse' },
+  spo2: { short: 'SpO₂', icon: 'drop' },
+  temp: { short: 'TEMP', icon: 'sun' },
+};
+
+/** Health monitor: each vital with a check when it sits inside your personal range. */
+function HealthMonitor({ vitals }: { vitals: Vital[] }) {
+  const counted = vitals.filter((v) => v.status !== 'no_data' && v.status !== 'calibrating');
+  const within = counted.filter((v) => v.status === 'within').length;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Monitor de salud: ${within} de ${counted.length} en rango`} onPress={() => router.push('/health')}>
+      <Glass padding={16} style={{ gap: space[3] }}>
+        <Eyebrow right={<Icon name="chevron" size={14} tint={color.text.tertiary} />}>Monitor de salud</Eyebrow>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {vitals.map((v) => {
+            const ok = v.status === 'within';
+            const off = v.status === 'elevated' || v.status === 'low';
+            const tint = ok ? color.state.success : off ? color.state.warning : color.text.tertiary;
+            return (
+              <View key={v.key} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
+                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 }}>
+                  {VITAL_META[v.key].short}
+                </Text>
+                <Icon name={VITAL_META[v.key].icon} size={20} tint={color.text.primary} />
+                <View style={[s.check, { borderColor: tint, backgroundColor: ok ? tint : 'transparent' }]}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: ok ? color.bg.base : tint, lineHeight: 12 }}>
+                    {ok ? '✓' : off ? '!' : '·'}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+        <View style={[s.tag, { backgroundColor: glass.fill, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+          <Text variant="caption" style={{ color: counted.length && within === counted.length ? color.state.success : color.text.secondary, fontWeight: '700' }}>
+            {counted.length === 0
+              ? 'Calibrando tu rango personal'
+              : `${within}/${counted.length} métricas en tu rango`}
+          </Text>
+        </View>
+      </Glass>
+    </Pressable>
   );
 }
 
@@ -199,7 +263,16 @@ export default function TodayScreen() {
     const hr = repo.hrBetween(a, b);
     const stress = repo.seriesBetween('stress_samples', a, b);
     const latestNight = repo.latestNight();
+    const prev = m.before(today, 30);
+    const avgOf = (xs: (number | null)[]) => {
+      const v = xs.filter((x): x is number => x !== null);
+      return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null;
+    };
     return {
+      avg: {
+        steps: avgOf(prev.map((r) => r.steps)),
+        sleepPerf: avgOf(prev.map((r) => (r.sleep_min && r.sleep_need_min ? r.sleep_min / r.sleep_need_min : null))),
+      },
       night: m.get(nightDate),
       today: m.get(today),
       fromYesterday: nightDate !== today,
@@ -424,35 +497,61 @@ export default function TodayScreen() {
             </Glass>
           )}
 
-          {/* Vitals list */}
-          <Glass padding={16} style={{ gap: 0 }}>
-            <VitalLine
-              icon="pulse"
-              label="Variabilidad cardiaca"
-              value={night?.hrv != null ? `${Math.round(night.hrv)} ms` : '–'}
-              sub={
-                vital('hrv')?.range
-                  ? `rango ${Math.round(vital('hrv')!.range![0])}–${Math.round(vital('hrv')!.range![1])}`
-                  : undefined
-              }
-            />
-            <VitalLine
-              icon="moon"
-              label="Rendimiento del sueño"
-              value={
-                night?.sleep_min && night.sleep_need_min ? `${Math.round((night.sleep_min / night.sleep_need_min) * 100)}%` : '–'
-              }
-              sub={night?.sleep_min ? fmtDuration(night.sleep_min) : undefined}
-            />
-            <VitalLine icon="heart" label="SpO₂ nocturna" value={night?.spo2 != null ? `${Math.round(night.spo2)}%` : '–'} />
-            <VitalLine
-              icon="sun"
-              label="Temperatura"
-              value={night?.temp_dev != null ? `${Math.abs(night.temp_dev) < 0.05 ? '' : night.temp_dev > 0 ? '+' : '−'}${Math.abs(night.temp_dev).toFixed(1)} °C` : '–'}
-              sub="vs tu media"
-              last
-            />
-          </Glass>
+          {/* Health monitor */}
+          {data && <HealthMonitor vitals={data.health.vitals} />}
+
+          {/* My dashboard: value vs your 30-day average */}
+          <View style={{ gap: space[2] }}>
+            <Eyebrow>Mi tablero</Eyebrow>
+            <Glass padding={12} style={{ gap: 0 }}>
+              <DashRow
+                icon="pulse"
+                label="Variabilidad cardiaca"
+                value={night?.hrv != null ? `${Math.round(night.hrv)} ms` : '–'}
+                avg={vital('hrv')?.baseline ? `${Math.round(vital('hrv')!.baseline!.mean)} ms` : undefined}
+                better={1}
+                diff={night?.hrv != null && vital('hrv')?.baseline ? Math.round(night.hrv) - Math.round(vital('hrv')!.baseline!.mean) : null}
+              />
+              <DashRow
+                icon="heart"
+                label="FC en reposo"
+                value={night?.rhr != null ? `${Math.round(night.rhr)} lpm` : '–'}
+                avg={vital('rhr')?.baseline ? `${Math.round(vital('rhr')!.baseline!.mean)} lpm` : undefined}
+                better={-1}
+                diff={night?.rhr != null && vital('rhr')?.baseline ? Math.round(night.rhr) - Math.round(vital('rhr')!.baseline!.mean) : null}
+              />
+              <DashRow
+                icon="activity"
+                label="Pasos"
+                value={todayRow?.steps != null ? todayRow.steps.toLocaleString('es') : '–'}
+                avg={data?.avg.steps != null ? Math.round(data.avg.steps).toLocaleString('es') : undefined}
+                better={1}
+                diff={todayRow?.steps != null && data?.avg.steps != null ? todayRow.steps - data.avg.steps : null}
+              />
+              <DashRow
+                icon="moon"
+                label="Rendimiento del sueño"
+                value={night?.sleep_min && night.sleep_need_min ? `${Math.round((night.sleep_min / night.sleep_need_min) * 100)}%` : '–'}
+                avg={data?.avg.sleepPerf != null ? `${Math.round(data.avg.sleepPerf * 100)}%` : undefined}
+                better={1}
+                diff={
+                  night?.sleep_min && night.sleep_need_min && data?.avg.sleepPerf != null
+                    ? Math.round((night.sleep_min / night.sleep_need_min) * 100) - Math.round(data.avg.sleepPerf * 100)
+                    : null
+                }
+              />
+              <DashRow
+                icon="sun"
+                label="Temperatura"
+                value={night?.temp_dev != null ? `${Math.abs(night.temp_dev) < 0.05 ? '' : night.temp_dev > 0 ? '+' : '−'}${Math.abs(night.temp_dev).toFixed(1)} °C` : '–'}
+                avg="vs tu media"
+                last
+              />
+            </Glass>
+            <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: space[1] }}>
+              Abajo, tu promedio de 30 días.
+            </Text>
+          </View>
 
           <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
             {sync.status === 'syncing'
@@ -524,5 +623,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  check: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   ringCell: { alignItems: 'center', gap: space[2], flex: 1 },
 });

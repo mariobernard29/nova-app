@@ -152,6 +152,12 @@ Los datos que sólo se procesan en el teléfono no cuentan como "recopilados".
 >
 > **Video:** [ENLACE AL VIDEO] mostrando la notificación durante una sincronización.
 
+### 4.6b Google Play: alarmas exactas y pantalla completa
+
+- **`SCHEDULE_EXACT_ALARM`:** el planificador de sueño programa la alarma de despertar a una hora exacta. El usuario la concede en "Alarmas y recordatorios"; la app lo pide desde el planificador. No usamos `USE_EXACT_ALARM`, que Play reserva a apps de reloj despertador.
+- **`USE_FULL_SCREEN_INTENT`:** la alarma de despertar se muestra sobre la pantalla de bloqueo. En Android 14+ Play pide declarar este uso en *Contenido de la app → Intents de pantalla completa*: **"Alarma configurada por el usuario"**.
+- **Notificaciones:** batería baja de la pulsera, recordatorio de hora de dormir y la alarma de despertar. Todas son locales; no hay notificaciones push.
+
 ### 4.7 Google Play: otros formularios
 
 - **Acceso a la app:** no requiere credenciales; todo funciona sin cuenta.

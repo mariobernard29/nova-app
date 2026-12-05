@@ -60,12 +60,23 @@ def main() -> None:
     tinted(fit(lockup, 1200), BG).save(BRAND / "lockup-dark.png")
     tinted(fit(wave, 600), BG).save(BRAND / "wave-dark.png")
 
+    # The band: product photo (trimmed, transparent) and its line icon (tab bar / small places).
+    band = Image.open(SRC / "NŌVA Black Woven Smartband.png").convert("RGBA")
+    band = band.crop(band.getchannel("A").point(lambda v: 0 if v < 8 else v).getbbox())
+    s = 900 / band.height
+    band.resize((round(band.width * s), 900), Image.LANCZOS).save(BRAND / "band.png", optimize=True)
+    band_line = load_mark("NŌVA Smartband Line Icon.png", alpha_floor=60)
+    tinted(fit(band_line, 240)).save(BRAND / "band-line.png")
+    tinted(fit(band_line, 240), BG).save(BRAND / "band-line-dark.png")
+
     # App icon (iOS + fallback): ivory wave on brand black, ~58 % of the canvas.
     centered(1024, fit(wave, 600), IVORY, BG).convert("RGB").save(IMAGES / "icon.png")
     # Android adaptive: foreground inside the 66 % safe zone, solid background, monochrome for themed icons.
     centered(1024, fit(wave, 520), IVORY).save(IMAGES / "android-icon-foreground.png")
     Image.new("RGB", (1024, 1024), BG).save(IMAGES / "android-icon-background.png")
     centered(1024, fit(wave, 520), (255, 255, 255)).save(IMAGES / "android-icon-monochrome.png")
+    # Android notification small icon: white silhouette on transparent, 96 px.
+    centered(96, fit(wave, 80), (255, 255, 255)).save(IMAGES / "notification-icon.png")
     # Splash mark and favicon.
     centered(400, fit(wave, 360), IVORY).save(IMAGES / "splash-icon.png")
     # Light-theme splash: the same mark in brand black (shown on a white background).
