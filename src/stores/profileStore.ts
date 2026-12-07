@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 
 import { kv } from '@/lib/kv';
+import type { WeightGoal } from '@/nutrition/types';
 
 export interface Profile {
   name?: string;
@@ -12,6 +13,9 @@ export interface Profile {
   /** Personal sleep goal; also the base of the sleep need. */
   sleepGoalMin: number;
   stepsGoal: number;
+  /** Nutrition: weight goal and pace (kg/week). Absent = maintain. */
+  weightGoal?: WeightGoal;
+  goalRateKgWeek?: number;
   /** ms epoch of the last local edit (cloud last-writer-wins). */
   updatedAt?: number;
 }

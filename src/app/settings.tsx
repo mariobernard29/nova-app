@@ -10,6 +10,7 @@ import { useBackground } from '@/stores/backgroundStore';
 import { useDevice } from '@/stores/deviceStore';
 import { ageOf, useProfile } from '@/stores/profileStore';
 import { useTheme, type ThemePref } from '@/stores/themeStore';
+import { otaEnabled, runningUpdate, useUpdates } from '@/stores/updateStore';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer, ScreenHeader, SegmentedTabs } from '@/ui/blocks';
 import { Glass, glass } from '@/ui/glass';
@@ -60,6 +61,7 @@ export default function SettingsScreen() {
   const bg = useBackground();
   const theme = useTheme();
   const rings = useRings();
+  const updates = useUpdates();
   const [slot, setSlot] = useState<0 | 1 | 2 | null>(null);
   const name = profile?.name?.trim();
 
@@ -157,6 +159,40 @@ export default function SettingsScreen() {
         ))}
       </Section>
 
+      <Section title="Actualizaciones">
+        <SettingRow
+          icon="sync"
+          title={updates.checking ? 'Buscando…' : 'Buscar actualizaciones'}
+          subtitle={updateSubtitle(updates.lastCheckedAt, updates.error)}
+          onPress={updates.checking ? undefined : () => void updates.check({ manual: true })}
+        />
+        {updates.pending && (
+          <SettingRow icon="sync" title="Reiniciar para actualizar" tint={color.icon} onPress={() => void updates.restart()} />
+        )}
+        {updates.apk && (
+          <SettingRow
+            icon="sync"
+            title={`Descargar versión ${updates.apk.version}`}
+            subtitle="Esta versión trae cambios nativos: instala el APK nuevo"
+            tint={color.icon}
+            onPress={() => void updates.openApk()}
+          />
+        )}
+        <SettingRow
+          icon="info"
+          title="En uso"
+          value={
+            !otaEnabled
+              ? 'Desarrollo'
+              : runningUpdate.embedded
+                ? 'Versión instalada'
+                : `${runningUpdate.updateId?.slice(0, 8) ?? ''} · ${runningUpdate.createdAt?.toLocaleDateString('es') ?? ''}`
+          }
+          subtitle={runningUpdate.channel ? `Canal ${runningUpdate.channel}` : undefined}
+          last
+        />
+      </Section>
+
       <Section title="Acerca de">
         <SettingRow icon="info" title="Versión" value={Constants.expoConfig?.version ?? '0.1.0'} />
         <SettingRow icon="heart" title="Cómo calculamos tus scores" onPress={() => router.push('/recovery' as Href)} />
@@ -167,6 +203,12 @@ export default function SettingsScreen() {
       <RingPicker slot={slot} onClose={() => setSlot(null)} />
     </Screen>
   );
+}
+
+function updateSubtitle(at: number | null, error: string | null) {
+  if (error) return 'No se pudo comprobar · revisa tu conexión';
+  if (at === null) return 'Se instalan solas al abrir la app';
+  return `Última revisión ${new Date(at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 const s = StyleSheet.create({

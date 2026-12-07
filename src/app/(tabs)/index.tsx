@@ -18,6 +18,8 @@ import { useSync } from '@/stores/syncStore';
 import { color, space } from '@/theme/tokens';
 import { Disclaimer } from '@/ui/blocks';
 import { Glass, glass } from '@/ui/glass';
+import { useNutritionDay } from '@/features/nutrition/useEnergyDay';
+import { useTodaySteps } from '@/stores/liveActivityStore';
 import { Icon, type IconName } from '@/ui/icons';
 import { Button, Card, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
@@ -51,9 +53,48 @@ function StepsActivity({ steps, goal }: { steps: number; goal: number }) {
           {pct >= 1 ? '¡Meta cumplida!' : `Meta ${goal.toLocaleString('es')}`}
         </Text>
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: glass.track, overflow: 'hidden', marginHorizontal: 4, marginBottom: 2 }}>
+      <View
+        style={{
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: glass.track,
+          overflow: 'hidden',
+          marginHorizontal: 4,
+          marginBottom: 2,
+        }}>
         <View style={{ width: `${Math.round(pct * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: blue }} />
       </View>
+    </Pressable>
+  );
+}
+
+/** Today's food: an orange pill with kcal eaten and the balance against what you burned so far. */
+function FoodActivity({ date }: { date: string }) {
+  const { data } = useNutritionDay(date);
+  const e = data?.energy;
+  const orange = color.accent.strain;
+  const label =
+    !e || e.consumed === 0
+      ? 'Registra tu comida'
+      : `${e.balance < 0 ? 'Déficit' : 'Superávit'} ${Math.abs(e.balance).toLocaleString('es')}`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Comida: ${e?.consumed ?? 0} kilocalorías. ${label}`}
+      onPress={() => router.push('/food' as Href)}
+      style={[s.activity, { backgroundColor: glass.fill }]}>
+      <View style={[s.activityPill, { backgroundColor: orange }]}>
+        <Icon name="food" size={15} tint="#FFFFFF" />
+        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+          {(e?.consumed ?? 0).toLocaleString('es')}
+        </Text>
+      </View>
+      <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2 }}>
+        COMIDA
+      </Text>
+      <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -108,7 +149,11 @@ function DashRow({
             {value}
           </Text>
           {showArrow && (
-            <Text style={{ fontSize: 10, color: good === null ? color.text.tertiary : good ? color.state.success : color.state.warning }}>
+            <Text
+              style={{
+                fontSize: 10,
+                color: good === null ? color.text.tertiary : good ? color.state.success : color.state.warning,
+              }}>
               {up ? '▲' : '▼'}
             </Text>
           )}
@@ -135,7 +180,10 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
   const counted = vitals.filter((v) => v.status !== 'no_data' && v.status !== 'calibrating');
   const within = counted.filter((v) => v.status === 'within').length;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Monitor de salud: ${within} de ${counted.length} en rango`} onPress={() => router.push('/health')}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Monitor de salud: ${within} de ${counted.length} en rango`}
+      onPress={() => router.push('/health')}>
       <Glass padding={16} style={{ gap: space[3] }}>
         <Eyebrow right={<Icon name="chevron" size={14} tint={color.text.tertiary} />}>Monitor de salud</Eyebrow>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -145,7 +193,9 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
             const tint = ok ? color.state.success : off ? color.state.warning : color.text.tertiary;
             return (
               <View key={v.key} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
-                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 }}>
+                <Text
+                  variant="caption"
+                  style={{ fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 }}>
                   {VITAL_META[v.key].short}
                 </Text>
                 <Icon name={VITAL_META[v.key].icon} size={20} tint={color.text.primary} />
@@ -159,10 +209,13 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
           })}
         </View>
         <View style={[s.tag, { backgroundColor: glass.fill, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-          <Text variant="caption" style={{ color: counted.length && within === counted.length ? color.state.success : color.text.secondary, fontWeight: '700' }}>
-            {counted.length === 0
-              ? 'Calibrando tu rango personal'
-              : `${within}/${counted.length} métricas en tu rango`}
+          <Text
+            variant="caption"
+            style={{
+              color: counted.length && within === counted.length ? color.state.success : color.text.secondary,
+              fontWeight: '700',
+            }}>
+            {counted.length === 0 ? 'Calibrando tu rango personal' : `${within}/${counted.length} métricas en tu rango`}
           </Text>
         </View>
       </Glass>
@@ -222,6 +275,7 @@ export default function TodayScreen() {
   const night = data?.night ?? null;
   const todayRow = data?.today ?? null;
   const stepsGoal = profile?.stepsGoal ?? 8000;
+  const liveSteps = useTodaySteps(todayRow?.steps);
   const ringInput = { night, today: todayRow, stepsGoal };
   const scored = night?.status === 'ok';
   const missingNights = Math.max(0, BASELINE.minNights - (data?.calibrationNights ?? 0));
@@ -372,7 +426,8 @@ export default function TodayScreen() {
                 </View>
               </Pressable>
             ) : null}
-            <StepsActivity steps={todayRow?.steps ?? 0} goal={stepsGoal} />
+            <StepsActivity steps={liveSteps} goal={stepsGoal} />
+            <FoodActivity date={localDateOf(now)} />
             <View style={{ flexDirection: 'row', gap: space[2] }}>
               <Pressable
                 accessibilityRole="button"
@@ -442,7 +497,11 @@ export default function TodayScreen() {
                 value={night?.hrv != null ? `${Math.round(night.hrv)} ms` : '–'}
                 avg={vital('hrv')?.baseline ? `${Math.round(vital('hrv')!.baseline!.mean)} ms` : undefined}
                 better={1}
-                diff={night?.hrv != null && vital('hrv')?.baseline ? Math.round(night.hrv) - Math.round(vital('hrv')!.baseline!.mean) : null}
+                diff={
+                  night?.hrv != null && vital('hrv')?.baseline
+                    ? Math.round(night.hrv) - Math.round(vital('hrv')!.baseline!.mean)
+                    : null
+                }
               />
               <DashRow
                 icon="heart"
@@ -450,7 +509,11 @@ export default function TodayScreen() {
                 value={night?.rhr != null ? `${Math.round(night.rhr)} lpm` : '–'}
                 avg={vital('rhr')?.baseline ? `${Math.round(vital('rhr')!.baseline!.mean)} lpm` : undefined}
                 better={-1}
-                diff={night?.rhr != null && vital('rhr')?.baseline ? Math.round(night.rhr) - Math.round(vital('rhr')!.baseline!.mean) : null}
+                diff={
+                  night?.rhr != null && vital('rhr')?.baseline
+                    ? Math.round(night.rhr) - Math.round(vital('rhr')!.baseline!.mean)
+                    : null
+                }
               />
               <DashRow
                 icon="activity"
@@ -463,7 +526,11 @@ export default function TodayScreen() {
               <DashRow
                 icon="moon"
                 label="Rendimiento del sueño"
-                value={night?.sleep_min && night.sleep_need_min ? `${Math.round((night.sleep_min / night.sleep_need_min) * 100)}%` : '–'}
+                value={
+                  night?.sleep_min && night.sleep_need_min
+                    ? `${Math.round((night.sleep_min / night.sleep_need_min) * 100)}%`
+                    : '–'
+                }
                 avg={data?.avg.sleepPerf != null ? `${Math.round(data.avg.sleepPerf * 100)}%` : undefined}
                 better={1}
                 diff={
@@ -475,7 +542,11 @@ export default function TodayScreen() {
               <DashRow
                 icon="sun"
                 label="Temperatura"
-                value={night?.temp_dev != null ? `${Math.abs(night.temp_dev) < 0.05 ? '' : night.temp_dev > 0 ? '+' : '−'}${Math.abs(night.temp_dev).toFixed(1)} °C` : '–'}
+                value={
+                  night?.temp_dev != null
+                    ? `${Math.abs(night.temp_dev) < 0.05 ? '' : night.temp_dev > 0 ? '+' : '−'}${Math.abs(night.temp_dev).toFixed(1)} °C`
+                    : '–'
+                }
                 avg="vs tu media"
                 last
               />

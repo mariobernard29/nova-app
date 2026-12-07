@@ -16,7 +16,8 @@ import { kv } from '@/lib/kv';
 import { notifyNow } from '@/lib/notifications';
 import type { Battery } from '@/protocol';
 
-import { ageOf, useProfile } from './profileStore';
+import { useLiveActivity } from './liveActivityStore';
+import { ageOf, useProfile, type Profile } from './profileStore';
 
 export type ConnectionStatus = 'idle' | 'scanning' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -90,6 +91,21 @@ function friendly(e: unknown): string {
   return msg;
 }
 
+/** The band computes kcal and distance from these (0x0A), so it must hear about every change. */
+const sendProfile = (s: DeviceSession, p: Profile | null) =>
+  p
+    ? s.setUserProfile({ age: ageOf(p), heightCm: p.heightCm, weightKg: p.weightKg, sex: p.sex }).catch(() => undefined)
+    : undefined;
+
+// Editing weight/height/sex/birth year while connected re-sends the profile right away (not only on reconnect).
+useProfile.subscribe((st, prev) => {
+  const a = st.profile;
+  const b = prev.profile;
+  if (!session || !a || !b) return;
+  if (a.weightKg !== b.weightKg || a.heightCm !== b.heightCm || a.sex !== b.sex || a.birthYear !== b.birthYear)
+    void sendProfile(session, a);
+});
+
 export const useDevice = create<DeviceState>((set, get) => {
   const clearRetry = () => {
     if (retryTimer) clearTimeout(retryTimer);
@@ -124,14 +140,13 @@ export const useDevice = create<DeviceState>((set, get) => {
     sessionUnsubs.push(
       s.onEvent((e) => {
         if (e.event === 'battery') setBattery(e.level, e.charging);
+        if (e.event === 'live_activity') useLiveActivity.getState().record(e);
       }),
     );
     set({ status: 'connected', info: s.info, lastError: null, reconnectAttempt: 0, nextRetryAt: null });
     await get().refreshBattery();
     batteryTimer = setInterval(() => void get().refreshBattery(), BATTERY_POLL_MS);
-    const p = useProfile.getState().profile;
-    if (p)
-      await s.setUserProfile({ age: ageOf(p), heightCm: p.heightCm, weightKg: p.weightKg, sex: p.sex }).catch(() => undefined);
+    await sendProfile(s, useProfile.getState().profile);
   };
 
   const connectRemembered = async (isRetry = false) => {

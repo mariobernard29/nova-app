@@ -9,6 +9,7 @@ import { fmtMin, SleepStagesBar, StageLegend } from '@/features/data/SleepStages
 import { buildSummary, type HealthSummary } from '@/features/data/summary';
 import { localTimeMs, toSec } from '@/lib/dates';
 import { useDevice } from '@/stores/deviceStore';
+import { useLiveActivity } from '@/stores/liveActivityStore';
 import { stepLabel, useSync } from '@/stores/syncStore';
 import { space } from '@/theme/tokens';
 import { ScreenHeader } from '@/ui/blocks';
@@ -40,6 +41,7 @@ function Stat({ label, value, unit }: { label: string; value: string | number | 
 
 /** M3: what has been synced from the band (raw data, before the scores of M4). */
 export default function DataScreen() {
+  const live = useLiveActivity((st) => st.live);
   const connected = useDevice((s) => s.status === 'connected');
   const sync = useSync();
   const [summary, setSummary] = useState<HealthSummary | null>(null);
@@ -115,9 +117,16 @@ export default function DataScreen() {
             </Text>
             <View style={{ flexDirection: 'row' }}>
               <Stat label="Pasos" value={summary.today.steps.toLocaleString('es')} />
-              <Stat label="Calorías" value={summary.today.kcal} unit="kcal" />
+              <Stat label="Cal. activas" value={summary.today.kcal} unit="kcal" />
               <Stat label="Distancia" value={(summary.today.distanceM / 1000).toFixed(1)} unit="km" />
             </View>
+            {live && live.date === summary.today.date && (
+              <Text variant="caption" tone="tertiary">
+                En vivo desde la pulsera ({new Date(live.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}):{' '}
+                {live.steps.toLocaleString('es')} pasos · {Math.round(live.kcal)} kcal · {(live.distanceM / 1000).toFixed(2)} km.
+                Compáralo con la pantalla de la pulsera.
+              </Text>
+            )}
           </Card>
 
           <Card>

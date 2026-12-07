@@ -5,6 +5,7 @@
 import type { SleepNight } from '@/db/healthRepo';
 import type { JournalEntry } from '@/db/journalRepo';
 import type { DailyMetricsRow } from '@/db/metricsRepo';
+import type { Food, FoodEntry } from '@/nutrition/types';
 import type { Profile } from '@/stores/profileStore';
 
 const iso = (sec: number) => new Date(sec * 1000).toISOString();
@@ -93,6 +94,8 @@ export interface CloudProfile {
   weight_kg: number;
   sleep_goal_min: number;
   steps_goal: number;
+  weight_goal?: Profile['weightGoal'] | null;
+  goal_rate_kg_week?: number | string | null;
   updated_at: string;
 }
 
@@ -104,6 +107,8 @@ export const profileToCloud = (userId: string, p: Profile, updatedAt = Date.now(
   weight_kg: p.weightKg,
   sleep_goal_min: p.sleepGoalMin,
   steps_goal: p.stepsGoal,
+  weight_goal: p.weightGoal ?? 'maintain',
+  goal_rate_kg_week: p.goalRateKgWeek ?? 0.5,
   updated_at: new Date(updatedAt).toISOString(),
 });
 
@@ -114,4 +119,108 @@ export const profileFromCloud = (r: CloudProfile): Profile => ({
   weightKg: Number(r.weight_kg),
   sleepGoalMin: r.sleep_goal_min,
   stepsGoal: r.steps_goal,
+  ...(r.weight_goal ? { weightGoal: r.weight_goal } : {}),
+  ...(r.goal_rate_kg_week != null ? { goalRateKgWeek: Number(r.goal_rate_kg_week) } : {}),
+});
+
+// ---------------------------------------------------------------- nutrition (last writer wins by updated_at)
+export interface CloudFoodEntry {
+  user_id: string;
+  id: string;
+  date: string;
+  meal: FoodEntry['meal'];
+  food_id: string | null;
+  name: string;
+  grams: number | string;
+  kcal: number | string;
+  protein: number | string;
+  carbs: number | string;
+  fat: number | string;
+  logged_at: string;
+  updated_at: string;
+  deleted: boolean;
+}
+
+export const foodEntryToCloud = (userId: string, e: FoodEntry): CloudFoodEntry => ({
+  user_id: userId,
+  id: e.id,
+  date: e.date,
+  meal: e.meal,
+  food_id: e.foodId,
+  name: e.name,
+  grams: e.grams,
+  kcal: e.kcal,
+  protein: e.protein,
+  carbs: e.carbs,
+  fat: e.fat,
+  logged_at: iso(e.loggedAt),
+  updated_at: iso(e.updatedAt),
+  deleted: e.deleted,
+});
+
+export const foodEntryFromCloud = (r: CloudFoodEntry): FoodEntry => ({
+  id: r.id,
+  date: r.date,
+  meal: r.meal,
+  foodId: r.food_id,
+  name: r.name,
+  grams: Number(r.grams),
+  kcal: Number(r.kcal),
+  protein: Number(r.protein),
+  carbs: Number(r.carbs),
+  fat: Number(r.fat),
+  loggedAt: sec(r.logged_at),
+  updatedAt: sec(r.updated_at),
+  deleted: r.deleted,
+});
+
+export interface CloudCustomFood {
+  user_id: string;
+  id: string;
+  barcode: string | null;
+  name: string;
+  brand: string | null;
+  kcal_100g: number | string;
+  protein_100g: number | string;
+  carbs_100g: number | string;
+  fat_100g: number | string;
+  fiber_100g: number | string | null;
+  serving_g: number | string | null;
+  serving_label: string | null;
+  updated_at: string;
+}
+
+export const customFoodToCloud = (userId: string, f: Food): CloudCustomFood => ({
+  user_id: userId,
+  id: f.id,
+  barcode: f.barcode,
+  name: f.name,
+  brand: f.brand,
+  kcal_100g: f.per100.kcal,
+  protein_100g: f.per100.protein,
+  carbs_100g: f.per100.carbs,
+  fat_100g: f.per100.fat,
+  fiber_100g: f.per100.fiber,
+  serving_g: f.serving?.grams ?? null,
+  serving_label: f.serving?.label ?? null,
+  updated_at: iso(f.updatedAt),
+});
+
+const numOrNull = (v: number | string | null) => (v === null ? null : Number(v));
+
+export const customFoodFromCloud = (r: CloudCustomFood): Food => ({
+  id: r.id,
+  source: 'custom',
+  barcode: r.barcode,
+  name: r.name,
+  brand: r.brand,
+  per100: {
+    kcal: Number(r.kcal_100g),
+    protein: Number(r.protein_100g),
+    carbs: Number(r.carbs_100g),
+    fat: Number(r.fat_100g),
+    fiber: numOrNull(r.fiber_100g),
+  },
+  serving: r.serving_g !== null ? { grams: Number(r.serving_g), label: r.serving_label ?? `${r.serving_g} g` } : null,
+  updatedAt: sec(r.updated_at),
 });

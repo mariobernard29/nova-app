@@ -83,7 +83,7 @@ export default function StrainScreen() {
         <StatTile label="Carga (TRIMP)" value={row?.trimp ?? null} sub="Zonas de FC y pasos" />
         <StatTile label="Carga semanal" value={row?.training_load ?? null} unit="/100" sub="50 = tu ritmo habitual" />
         <StatTile label="Pasos" value={row?.steps?.toLocaleString('es') ?? null} />
-        <StatTile label="Calorías" value={row?.kcal ?? null} unit="kcal" />
+        <StatTile label="Cal. activas" value={row?.kcal ?? null} unit="kcal" />
       </TileGrid>
       <Card>
         <Text variant="label" tone="secondary">

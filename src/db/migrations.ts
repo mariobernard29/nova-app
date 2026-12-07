@@ -122,6 +122,42 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL
   ) WITHOUT ROWID;
   `,
+  // 4 — nutrition: food catalog cache (Open Food Facts / generic / custom) and the food log.
+  // Entries copy the nutrients so editing a food never rewrites history; deletes are soft (cloud sync).
+  `
+  CREATE TABLE foods (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    barcode TEXT,
+    name TEXT NOT NULL,
+    brand TEXT,
+    kcal_100g REAL NOT NULL,
+    protein_100g REAL NOT NULL,
+    carbs_100g REAL NOT NULL,
+    fat_100g REAL NOT NULL,
+    fiber_100g REAL,
+    serving_g REAL,
+    serving_label TEXT,
+    updated_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  CREATE INDEX foods_barcode ON foods (barcode);
+  CREATE TABLE food_entries (
+    id TEXT PRIMARY KEY,
+    date TEXT NOT NULL,
+    meal TEXT NOT NULL,
+    food_id TEXT,
+    name TEXT NOT NULL,
+    grams REAL NOT NULL,
+    kcal REAL NOT NULL,
+    protein REAL NOT NULL,
+    carbs REAL NOT NULL,
+    fat REAL NOT NULL,
+    logged_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0
+  ) WITHOUT ROWID;
+  CREATE INDEX food_entries_date ON food_entries (date);
+  `,
 ];
 
 export function migrate(db: SqlDb): number {

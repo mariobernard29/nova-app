@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import type { WeightGoal } from '@/nutrition/types';
 import type { Profile } from '@/stores/profileStore';
 import { color, radius, space } from '@/theme/tokens';
 import { SegmentedTabs } from '@/ui/blocks';
@@ -114,6 +115,8 @@ export function ProfileForm({
   const [weight, setWeight] = useState(String(initial?.weightKg ?? ''));
   const [sleepGoal, setSleepGoal] = useState(initial?.sleepGoalMin ?? 480);
   const [steps, setSteps] = useState(initial?.stepsGoal ?? 8000);
+  const [goal, setGoal] = useState<WeightGoal>(initial?.weightGoal ?? 'maintain');
+  const [rate, setRate] = useState(initial?.goalRateKgWeek ?? 0.5);
 
   const by = Number(birthYear);
   const h = Number(height);
@@ -190,6 +193,34 @@ export function ProfileForm({
         format={(v) => v.toLocaleString('es')}
         onChange={setSteps}
       />
+      <View style={{ gap: space[1] }}>
+        <Text variant="label" tone="secondary">
+          Objetivo de peso
+        </Text>
+        <SegmentedTabs<WeightGoal>
+          options={[
+            { key: 'lose', label: 'Bajar' },
+            { key: 'maintain', label: 'Mantener' },
+            { key: 'gain', label: 'Subir' },
+          ]}
+          value={goal}
+          onChange={setGoal}
+        />
+        <Text variant="caption" tone="tertiary">
+          Con esto fijamos tu meta diaria de calorías en Comida.
+        </Text>
+      </View>
+      {goal !== 'maintain' && (
+        <Stepper
+          label="Ritmo"
+          value={rate}
+          step={0.25}
+          min={0.25}
+          max={goal === 'lose' ? 1 : 0.5}
+          format={(v) => `${v.toLocaleString('es')} kg por semana`}
+          onChange={setRate}
+        />
+      )}
       {errors.length > 0 && (birthYear || height || weight) ? (
         <Text variant="caption" tone="warning">
           {errors.join(' · ')}
@@ -208,6 +239,8 @@ export function ProfileForm({
             weightKg: w,
             sleepGoalMin: sleepGoal,
             stepsGoal: steps,
+            weightGoal: goal,
+            goalRateKgWeek: goal === 'lose' ? rate : Math.min(rate, 0.5),
           })
         }
       />

@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { UpdateBanner } from '@/features/updates/UpdateBanner';
 import { initNotifications } from '@/lib/notifications';
 import { useAlarms } from '@/stores/alarmStore';
 import { useAuth } from '@/stores/authStore';
@@ -10,6 +11,7 @@ import { useDevice } from '@/stores/deviceStore';
 import { useProfile } from '@/stores/profileStore';
 import { useSync } from '@/stores/syncStore';
 import { useTheme } from '@/stores/themeStore';
+import { useUpdates } from '@/stores/updateStore';
 import { color, setScheme } from '@/theme/tokens';
 
 export default function RootLayout() {
@@ -25,6 +27,7 @@ export default function RootLayout() {
   useEffect(() => {
     void loadTheme().finally(() => setThemeReady(true));
     void initAuth();
+    useUpdates.getState().init();
     void loadProfile()
       .then(() => init())
       .then(() => Promise.all([initSync(), initBackground(), useAlarms.getState().load(), initNotifications()]));
@@ -67,7 +70,12 @@ export default function RootLayout() {
         <Stack.Screen name="health" />
         <Stack.Screen name="alarms" />
         <Stack.Screen name="sleep-planner" />
+        <Stack.Screen name="food-search" />
+        <Stack.Screen name="food-scan" />
+        <Stack.Screen name="food-custom" />
+        <Stack.Screen name="food/[id]" />
       </Stack>
+      <UpdateBanner />
     </ThemeProvider>
   );
 }

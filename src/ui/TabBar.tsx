@@ -1,5 +1,5 @@
 /**
- * Bottom bar: a rounded dark bar with four tabs (outline icon over its label; Home uses the NŌVA wave) and, beside it, a round
+ * Bottom bar: a rounded dark bar with five tabs (outline icon over its label; Home uses the NŌVA wave) and, beside it, a round
  * button with the band — its ring shows the battery — that opens the band's page.
  */
 import { router, type Href } from 'expo-router';
@@ -22,8 +22,9 @@ const WAVE_RATIO = 1024 / 456;
 
 export const TAB_META: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Inicio', icon: 'home' },
-  trends: { label: 'Tendencias', icon: 'trends' },
+  trends: { label: 'Tendencia', icon: 'trends' },
   activity: { label: 'Actividad', icon: 'activity' },
+  food: { label: 'Comida', icon: 'food' },
   journal: { label: 'Diario', icon: 'journal' },
 };
 
@@ -139,7 +140,9 @@ export function NovaTabBar({ state, navigateToTab }: BottomTabBarProps) {
               ) : (
                 <Icon name={meta.icon} size={22} tint={tint} />
               )}
-              <Text variant="caption" style={{ color: tint, fontWeight: focused ? '700' : '500', fontSize: 11, letterSpacing: 0.2 }}>
+              <Text
+                variant="caption"
+                style={{ color: tint, fontWeight: focused ? '700' : '500', fontSize: 10, letterSpacing: 0 }}>
                 {meta.label}
               </Text>
             </Pressable>

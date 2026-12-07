@@ -85,6 +85,14 @@
           "color": "#2F6B4F",
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NŌVA usa la cámara para escanear el código de barras de tus alimentos.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {
@@ -97,6 +105,14 @@
       "eas": {
         "projectId": "68dbb570-04e4-4f01-b107-289cbf465d3c"
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/68dbb570-04e4-4f01-b107-289cbf465d3c",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

@@ -10,24 +10,32 @@
 import type { HealthRepo } from '@/db/healthRepo';
 import { JournalRepo } from '@/db/journalRepo';
 import { MetricsRepo } from '@/db/metricsRepo';
+import { NutritionRepo } from '@/db/nutritionRepo';
 import { addDays, localDateOf } from '@/lib/dates';
 import type { Profile } from '@/stores/profileStore';
 
 import {
   cloudWins,
+  customFoodFromCloud,
+  customFoodToCloud,
   dailyFromCloud,
   dailyToCloud,
+  foodEntryFromCloud,
+  foodEntryToCloud,
   journalFromCloud,
   journalToCloud,
   profileFromCloud,
   profileToCloud,
   sleepToCloud,
+  type CloudCustomFood,
   type CloudDailyMetrics,
+  type CloudFoodEntry,
   type CloudJournal,
   type CloudProfile,
 } from './mapping';
 
-export type CloudTable = 'daily_metrics' | 'sleep_summaries' | 'journal_entries' | 'profiles' | 'devices';
+export type CloudTable =
+  'daily_metrics' | 'sleep_summaries' | 'journal_entries' | 'profiles' | 'devices' | 'food_entries' | 'custom_foods';
 
 export interface CloudApi {
   upsert(table: CloudTable, rows: object[], onConflict: string): Promise<void>;
@@ -41,8 +49,10 @@ export interface CloudSyncState {
 }
 
 export interface CloudSyncResult {
-  pushed: { metrics: number; sleep: number; journal: number; profile: boolean };
-  pulled: { metrics: number; journal: number; profile: boolean };
+  pushed: { metrics: number; sleep: number; journal: number; profile: boolean; food: number };
+  pulled: { metrics: number; journal: number; profile: boolean; food: number };
+  /** Nutrition sync failed (e.g. the cloud schema is older); the rest still synced. */
+  foodError?: string;
   state: CloudSyncState;
 }
 
@@ -63,8 +73,8 @@ export async function cloudSync(
   const metrics = new MetricsRepo(repo.db);
   const journal = new JournalRepo(repo.db);
   const result: CloudSyncResult = {
-    pushed: { metrics: 0, sleep: 0, journal: 0, profile: false },
-    pulled: { metrics: 0, journal: 0, profile: false },
+    pushed: { metrics: 0, sleep: 0, journal: 0, profile: false, food: 0 },
+    pulled: { metrics: 0, journal: 0, profile: false, food: 0 },
     state: { ...state },
   };
 
@@ -131,7 +141,61 @@ export async function cloudSync(
     result.pushed.profile = true;
   }
 
+  // 6. Nutrition: food log and custom foods, merged both ways by updated_at (deletes are soft, so they sync too).
+  try {
+    const counts = await syncNutrition(api, new NutritionRepo(repo.db), userId);
+    result.pushed.food = counts.pushed;
+    result.pulled.food = counts.pulled;
+  } catch (e) {
+    result.foodError = e instanceof Error ? e.message : String(e);
+  }
+
   const newest = repo.db.all<{ t: number | null }>('SELECT MAX(computed_at) AS t FROM daily_metrics')[0]?.t ?? 0;
   result.state = { pushedAt: Math.max(state.pushedAt, newest) };
   return result;
+}
+
+/** Last-writer-wins merge of rows keyed by id. Returns the local rows to push. */
+function mergeById<T extends { id: string; updatedAt: number }>(local: T[], remote: T[], put: (r: T) => void) {
+  const localById = new Map(local.map((x) => [x.id, x]));
+  const remoteById = new Map(remote.map((x) => [x.id, x]));
+  let pulled = 0;
+  for (const r of remote) {
+    const l = localById.get(r.id);
+    if (!l || r.updatedAt > l.updatedAt) {
+      put(r);
+      pulled++;
+    }
+  }
+  const toPush = local.filter((l) => {
+    const r = remoteById.get(l.id);
+    return !r || l.updatedAt > r.updatedAt;
+  });
+  return { pulled, toPush };
+}
+
+export async function syncNutrition(api: CloudApi, nutrition: NutritionRepo, userId: string) {
+  const entries = mergeById(
+    nutrition.allEntries(),
+    (await api.select<CloudFoodEntry>('food_entries')).map(foodEntryFromCloud),
+    (e) => nutrition.putEntry(e),
+  );
+  await upsertChunked(
+    api,
+    'food_entries',
+    entries.toPush.map((e) => foodEntryToCloud(userId, e)),
+    'user_id,id',
+  );
+  const foods = mergeById(
+    nutrition.customFoods(),
+    (await api.select<CloudCustomFood>('custom_foods')).map(customFoodFromCloud),
+    (f) => nutrition.upsertFood(f),
+  );
+  await upsertChunked(
+    api,
+    'custom_foods',
+    foods.toPush.map((f) => customFoodToCloud(userId, f)),
+    'user_id,id',
+  );
+  return { pushed: entries.toPush.length + foods.toPush.length, pulled: entries.pulled + foods.pulled };
 }

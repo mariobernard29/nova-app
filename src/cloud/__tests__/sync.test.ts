@@ -130,3 +130,36 @@ describe('cloudSync', () => {
     expect(new JournalRepo(a.db).get(today)).toMatchObject({ mood: 4, notes: 'B nuevo' });
   });
 });
+
+describe('nutrition cloud sync', () => {
+  it('merges the food log both ways by updated_at, including deletes and custom foods', async () => {
+    const { NutritionRepo } = await import('@/db/nutritionRepo');
+    const { syncNutrition } = await import('../sync');
+    const cloud = new FakeCloud();
+    const phoneA = new NutritionRepo(migratedDb());
+    const phoneB = new NutritionRepo(migratedDb());
+    const base = { date: today, meal: 'lunch' as const, foodId: null, grams: 100, protein: 1, carbs: 2, fat: 3 };
+    phoneA.addEntry({ ...base, id: 'e1', name: 'Tacos', kcal: 400 }, 100);
+    phoneA.upsertFood({
+      id: 'custom:1',
+      source: 'custom',
+      barcode: '750',
+      name: 'Barra',
+      brand: null,
+      per100: { kcal: 380, protein: 10, carbs: 60, fat: 10, fiber: null },
+      serving: { grams: 40, label: '1 barra' },
+      updatedAt: 100,
+    });
+    expect(await syncNutrition(cloud, phoneA, USER)).toEqual({ pushed: 2, pulled: 0 });
+
+    // New phone restores, then deletes the entry; the delete reaches phone A.
+    expect((await syncNutrition(cloud, phoneB, USER)).pulled).toBe(2);
+    expect(phoneB.entriesOn(today).map((e) => e.name)).toEqual(['Tacos']);
+    expect(phoneB.foodByBarcode('750')?.per100.kcal).toBe(380);
+    phoneB.softDelete('e1', 200);
+    await syncNutrition(cloud, phoneB, USER);
+    await syncNutrition(cloud, phoneA, USER);
+    expect(phoneA.entriesOn(today)).toEqual([]);
+    expect(phoneA.entry('e1')?.deleted).toBe(true);
+  });
+});

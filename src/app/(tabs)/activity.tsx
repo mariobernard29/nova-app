@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useHealthData } from '@/features/scores/useHealthData';
 import { addDays, localDateOf, localTimeMs, toSec } from '@/lib/dates';
 import { useDevice } from '@/stores/deviceStore';
+import { useTodaySteps } from '@/stores/liveActivityStore';
 import { useProfile } from '@/stores/profileStore';
 import { color, radius, space } from '@/theme/tokens';
 import { MetricRow, StatTile, TileGrid } from '@/ui/blocks';
@@ -26,7 +27,7 @@ export default function ActivityScreen() {
     });
     return { totals, blocks };
   });
-  const steps = data?.totals.steps ?? 0;
+  const steps = useTodaySteps(data?.totals.steps);
   const pct = Math.min(1, steps / goal);
 
   return (
