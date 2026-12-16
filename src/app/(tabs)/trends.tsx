@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { trendFor, type TrendKey } from '@/features/scores/health';
 import { fmtDuration } from '@/features/scores/labels';
@@ -28,13 +28,13 @@ const METRICS: { key: TrendKey; label: string; tint: () => string; fmt: (v: numb
   },
   { key: 'sleep_score', label: 'Sueño', tint: () => color.accent.sleep, fmt: (v) => String(Math.round(v)), higherIsBetter: true },
   { key: 'sleep_min', label: 'Horas', tint: () => color.accent.sleep, fmt: (v) => fmtDuration(v), higherIsBetter: true },
-  { key: 'strain', label: 'Strain', tint: () => color.accent.sleep, fmt: (v) => v.toFixed(1), higherIsBetter: true },
+  { key: 'strain', label: 'Strain', tint: () => color.accent.strain, fmt: (v) => v.toFixed(1), higherIsBetter: true },
   { key: 'hrv', label: 'HRV', tint: () => color.accent.recovery, fmt: (v) => `${Math.round(v)} ms`, higherIsBetter: true },
-  { key: 'rhr', label: 'FC reposo', tint: () => color.state.danger, fmt: (v) => `${Math.round(v)} lpm`, higherIsBetter: false },
+  { key: 'rhr', label: 'FC reposo', tint: () => color.accent.heart, fmt: (v) => `${Math.round(v)} lpm`, higherIsBetter: false },
   {
     key: 'steps',
     label: 'Pasos',
-    tint: () => color.state.info,
+    tint: () => color.accent.steps,
     fmt: (v) => Math.round(v).toLocaleString('es'),
     higherIsBetter: true,
   },
@@ -70,13 +70,14 @@ export default function TrendsScreen() {
             variant="label"
             tone={x.key === metric ? 'primary' : 'secondary'}
             style={{
+              fontWeight: x.key === metric ? '700' : '400',
               paddingHorizontal: space[3],
               paddingVertical: space[2],
               borderRadius: 999,
               overflow: 'hidden',
               backgroundColor: x.key === metric ? glass.fillStrong : glass.fill,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: x.key === metric ? glass.rim : glass.rimSoft,
+              borderWidth: 1.5,
+              borderColor: x.key === metric ? x.tint() : 'transparent',
             }}>
             {x.label}
           </Text>
@@ -87,7 +88,15 @@ export default function TrendsScreen() {
         <Text variant="overline" tone="secondary">
           {m.label} · {range} días
         </Text>
-        <TrendLine values={data?.points.map((p) => p.value) ?? []} tint={m.tint()} />
+        <TrendLine
+          key={`${metric}-${range}`}
+          label={`${m.label}, ${range} días`}
+          values={data?.points.map((p) => p.value) ?? []}
+          tint={m.tint()}
+          format={m.fmt}
+          average={data?.avg}
+          tickSteps={metric === 'sleep_min' ? [30, 60, 120, 240] : undefined}
+        />
       </Card>
       <TileGrid>
         <StatTile label="Promedio" value={data?.avg != null ? m.fmt(data.avg) : null} />

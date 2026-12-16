@@ -6,9 +6,10 @@ import { addDays, localDateOf, localTimeMs, toSec } from '@/lib/dates';
 import { useDevice } from '@/stores/deviceStore';
 import { useTodaySteps } from '@/stores/liveActivityStore';
 import { useProfile } from '@/stores/profileStore';
-import { color, radius, space } from '@/theme/tokens';
+import { color, space } from '@/theme/tokens';
 import { MetricRow, StatTile, TileGrid } from '@/ui/blocks';
 import { WeeklyBars } from '@/ui/charts';
+import { GoalBar } from '@/ui/GoalBar';
 import { Card, Screen, Text } from '@/ui/primitives';
 
 /** Activity: today's steps vs goal, hourly steps, and entry points to live/spot HR. */
@@ -23,12 +24,11 @@ export default function ActivityScreen() {
     const totals = repo.activityTotals(a, b);
     const blocks = Array.from({ length: 6 }, (_, k) => {
       const steps = hours.filter((h) => Math.floor((h.ts - a) / 3600 / 4) === k).reduce((s, h) => s + h.steps, 0);
-      return { label: `${k * 4}h`, value: steps || null };
+      return { label: `${k * 4}h`, detail: `de ${k * 4} a ${k * 4 + 4} h`, value: steps || null };
     });
     return { totals, blocks };
   });
   const steps = useTodaySteps(data?.totals.steps);
-  const pct = Math.min(1, steps / goal);
 
   return (
     <Screen tabBar>
@@ -37,19 +37,18 @@ export default function ActivityScreen() {
       </Text>
       <Card>
         <Text variant="overline" tone="secondary">
-          Pasos de hoy
+          Meta de hoy
         </Text>
-        <Text variant="display" style={{ fontVariant: ['tabular-nums'] }}>
-          {steps.toLocaleString('es')}
-        </Text>
-        <View
-          style={{ height: 10, borderRadius: radius.pill, backgroundColor: color.surface[3], overflow: 'hidden' }}
-          accessibilityLabel={`${Math.round(pct * 100)} % de tu meta de ${goal} pasos`}>
-          <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: color.state.info }} />
-        </View>
-        <Text variant="caption" tone="secondary">
-          Meta {goal.toLocaleString('es')} · {Math.round(pct * 100)} %
-        </Text>
+        <GoalBar
+          icon="walk"
+          label="Pasos"
+          value={steps.toLocaleString('es')}
+          fraction={goal > 0 ? steps / goal : 0}
+          goal={`Meta ${goal.toLocaleString('es')}`}
+          detail={steps >= goal ? '¡Meta cumplida!' : `Faltan ${(goal - steps).toLocaleString('es')}`}
+          fill={color.bar.steps}
+          a11y={`Pasos: ${steps} de ${goal}`}
+        />
       </Card>
       <TileGrid>
         <StatTile
@@ -72,7 +71,8 @@ export default function ActivityScreen() {
           <WeeklyBars
             data={data.blocks}
             max={Math.max(2000, ...data.blocks.map((b) => b.value ?? 0))}
-            tint={color.state.info}
+            tint={color.accent.steps}
+            showAverage={false}
             format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))}
           />
         </Card>
@@ -80,6 +80,7 @@ export default function ActivityScreen() {
       <View style={{ gap: space[3] }}>
         <MetricRow
           icon="heart"
+          accent={color.accent.heart}
           title="Frecuencia cardiaca en vivo"
           subtitle={connected ? 'Para entrenar o medir ahora' : 'Conecta tu pulsera'}
           value=""
@@ -87,6 +88,7 @@ export default function ActivityScreen() {
         />
         <MetricRow
           icon="trends"
+          accent={color.accent.steps}
           title="Tus datos"
           subtitle="Historial crudo sincronizado"
           value=""

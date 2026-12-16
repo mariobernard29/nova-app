@@ -1,164 +1,181 @@
-/** Small SVG charts (docs/PLAN.md §4.2): weekly bars and a trend line with gaps for missing days. */
+/** Charts shared by the score screens (docs/PLAN.md §4.2): weekly bars and the trend line. */
 import { useState } from 'react';
-import { type LayoutChangeEvent, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop } from 'react-native-svg';
+import { Pressable, View } from 'react-native';
+import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { color, space } from '@/theme/tokens';
+import { color, ramp, space } from '@/theme/tokens';
 
-import { Text } from './primitives';
+import { AreaChart } from './AreaChart';
+import { haptic, Text } from './primitives';
+import { useGrow, useSvgId, useWidth } from './useGrow';
 
-function useWidth(initial = 300) {
-  const [w, setW] = useState(initial);
-  return [w, (e: LayoutChangeEvent) => setW(Math.max(100, e.nativeEvent.layout.width))] as const;
-}
+const BAR_MAX = 24;
 
+/** Column with a rounded top and a square base. */
+const column = (x: number, y: number, w: number, h: number, r = 6) => {
+  const k = Math.min(r, h, w / 2);
+  return `M ${x} ${y + h} V ${y + k} Q ${x} ${y} ${x + k} ${y} H ${x + w - k} Q ${x + w} ${y} ${x + w} ${y + k} V ${y + h} Z`;
+};
+
+/** Bars that grow in; tap one to read its value. A dashed line marks the average. */
 export function WeeklyBars({
   data,
   max,
   tint = color.accent.sleep,
-  height = 120,
+  height = 150,
   format = (v) => String(v),
+  showAverage = true,
 }: {
-  data: { label: string; value: number | null }[];
+  /** `detail` is the long name shown when the bar is selected (defaults to the label). */
+  data: { label: string; value: number | null; detail?: string }[];
   max: number;
   tint?: string;
   height?: number;
   format?: (v: number) => string;
+  showAverage?: boolean;
 }) {
   const [w, onLayout] = useWidth();
-  const gap = 10;
-  const bw = (w - gap * (data.length - 1)) / data.length;
-  const plotH = height - 18;
+  const grow = useGrow();
+  const id = useSvgId('bars');
+  const [sel, setSel] = useState<number | null>(null);
+  const [from, to] = ramp(tint);
+  const slot = w / data.length;
+  const bw = Math.min(BAR_MAX, slot - 8);
+  const values = data.map((d) => d.value).filter((v): v is number => v !== null);
+  const average = showAverage && values.length > 1 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const lastWithData = data.findLastIndex((d) => d.value !== null);
+  const active = sel ?? (lastWithData >= 0 ? lastWithData : null);
+  const current = active === null ? null : data[active];
+  const y = (v: number) => height - (Math.min(v, max) / max) * (height - 4);
+
   return (
-    <View
-      onLayout={onLayout}
-      accessibilityLabel={`Gráfica de barras: ${data.map((d) => `${d.label} ${d.value ?? 'sin datos'}`).join(', ')}`}>
-      <Svg width={w} height={height}>
-        {data.map((d, i) => {
-          const h = d.value === null ? 0 : Math.max(4, (Math.min(d.value, max) / max) * plotH);
-          return (
-            <Rect
-              key={i}
-              x={i * (bw + gap)}
-              y={plotH - h}
-              width={bw}
-              height={h || 2}
-              rx={6}
-              fill={d.value === null ? color.surface[3] : tint}
-              opacity={i === data.length - 1 ? 1 : 0.65}
-            />
-          );
-        })}
-      </Svg>
-      <View style={{ flexDirection: 'row', gap, marginTop: -14 }}>
-        {data.map((d, i) => (
-          <View key={i} style={{ width: bw, alignItems: 'center' }}>
-            <Text variant="caption" tone={i === data.length - 1 ? 'primary' : 'tertiary'}>
-              {d.label}
+    <View style={{ gap: space[2] }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
+          <Text variant="h2">{current?.value != null ? format(current.value) : 'Sin datos'}</Text>
+          {current && (
+            <Text variant="caption" tone="secondary">
+              {current.detail ?? current.label}
             </Text>
-          </View>
-        ))}
+          )}
+        </View>
+        {average !== null && (
+          <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+            - - Promedio {format(Math.round(average * 10) / 10)}
+          </Text>
+        )}
       </View>
-      <View style={{ flexDirection: 'row', gap, marginTop: 2 }}>
+      <View onLayout={onLayout}>
+        <Svg width={w} height={height} pointerEvents="none">
+          <Defs>
+            <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={height} x2={0} y2={0}>
+              <Stop offset="0" stopColor={from} />
+              <Stop offset="1" stopColor={to} />
+            </LinearGradient>
+          </Defs>
+          {data.map((_, i) => (
+            <Path
+              key={`t${i}`}
+              d={column(i * slot + (slot - bw) / 2, 0, bw, height)}
+              fill={color.text.primary}
+              opacity={i === active ? 0.1 : 0.05}
+            />
+          ))}
+          {data.map((d, i) => {
+            if (d.value === null) return null;
+            const h = Math.max(3, (height - y(d.value)) * grow);
+            return (
+              <Path
+                key={i}
+                d={column(i * slot + (slot - bw) / 2, height - h, bw, h)}
+                fill={`url(#${id})`}
+                opacity={i === active ? 1 : 0.75}
+              />
+            );
+          })}
+          <Rect x={0} y={height - 1} width={w} height={1} fill={color.border.default} />
+          {average !== null && (
+            <Line
+              x1={0}
+              x2={w}
+              y1={y(average)}
+              y2={y(average)}
+              stroke={color.text.secondary}
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+            />
+          )}
+        </Svg>
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: -24, flexDirection: 'row' }}>
+          {data.map((d, i) => (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityState={{ selected: i === active }}
+              accessibilityLabel={`${d.detail ?? d.label}: ${d.value === null ? 'sin datos' : format(d.value)}`}
+              onPress={() => {
+                haptic.selection();
+                setSel(i);
+              }}
+              style={{ flex: 1 }}
+            />
+          ))}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row' }} pointerEvents="none">
         {data.map((d, i) => (
-          <View key={i} style={{ width: bw, alignItems: 'center' }}>
-            <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
-              {d.value === null ? '—' : format(d.value)}
-            </Text>
-          </View>
+          <Text
+            key={i}
+            variant="caption"
+            tone={i === active ? 'primary' : 'tertiary'}
+            style={{ flex: 1, textAlign: 'center', fontWeight: i === active ? '700' : '400' }}>
+            {d.label}
+          </Text>
         ))}
       </View>
     </View>
   );
 }
 
+/** One value per day, oldest first; the last one is today. */
 export function TrendLine({
   values,
+  label,
   tint = color.accent.recovery,
-  height = 160,
-  band,
+  height = 200,
+  format = (v) => String(Math.round(v)),
+  average,
+  tickSteps,
 }: {
   values: (number | null)[];
+  label: string;
   tint?: string;
   height?: number;
-  /** Optional shaded personal range [lo, hi]. */
-  band?: [number, number] | null;
+  format?: (v: number) => string;
+  average?: number | null;
+  tickSteps?: number[];
 }) {
-  const [w, onLayout] = useWidth();
-  const xs = values.filter((v): v is number => v !== null);
-  if (xs.length === 0) {
-    return (
-      <View style={{ height, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="label" tone="tertiary">
-          Aún no hay datos en este periodo.
-        </Text>
-      </View>
-    );
-  }
-  let lo = Math.min(...xs, band?.[0] ?? Infinity);
-  let hi = Math.max(...xs, band?.[1] ?? -Infinity);
-  if (hi - lo < 1) {
-    lo -= 1;
-    hi += 1;
-  }
-  const pad = (hi - lo) * 0.15;
-  lo -= pad;
-  hi += pad;
   const n = values.length;
-  const x = (i: number) => (n === 1 ? w / 2 : (i / (n - 1)) * (w - 8) + 4);
-  const y = (v: number) => height - 8 - ((v - lo) / (hi - lo)) * (height - 16);
-
-  // Split into runs of consecutive values so missing days leave gaps.
-  const runs: { i: number; v: number }[][] = [];
-  values.forEach((v, i) => {
-    if (v === null) return;
-    const last = runs.at(-1);
-    if (last && last.at(-1)!.i === i - 1) last.push({ i, v });
-    else runs.push([{ i, v }]);
-  });
-  const line = (r: { i: number; v: number }[]) => r.map((p, k) => `${k ? 'L' : 'M'} ${x(p.i)} ${y(p.v)}`).join(' ');
-  const area = (r: { i: number; v: number }[]) => `${line(r)} L ${x(r.at(-1)!.i)} ${height} L ${x(r[0].i)} ${height} Z`;
-  const lastPoint = runs.at(-1)!.at(-1)!;
-
+  const day = (i: number) => {
+    const ago = n - 1 - i;
+    if (ago <= 1) return ago ? 'Ayer' : 'Hoy';
+    const d = new Date();
+    d.setDate(d.getDate() - ago);
+    return d.toLocaleDateString('es', { weekday: n <= 7 ? 'short' : undefined, day: 'numeric', month: 'short' });
+  };
   return (
-    <View onLayout={onLayout}>
-      <Svg width={w} height={height}>
-        <Defs>
-          <LinearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={tint} stopOpacity={0.28} />
-            <Stop offset="1" stopColor={tint} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        {band && <Rect x={0} y={y(band[1])} width={w} height={Math.max(1, y(band[0]) - y(band[1]))} fill={tint} opacity={0.08} />}
-        <Line x1={0} x2={w} y1={height - 0.5} y2={height - 0.5} stroke={color.border.default} />
-        {runs.map((r, k) => (
-          <Path key={`a${k}`} d={area(r)} fill="url(#trendFill)" />
-        ))}
-        {runs.map((r, k) =>
-          r.length > 1 ? (
-            <Path
-              key={`l${k}`}
-              d={line(r)}
-              stroke={tint}
-              strokeWidth={2.5}
-              fill="none"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          ) : (
-            <Circle key={`l${k}`} cx={x(r[0].i)} cy={y(r[0].v)} r={3} fill={tint} />
-          ),
-        )}
-        <Circle cx={x(lastPoint.i)} cy={y(lastPoint.v)} r={5} fill={color.bg.base} stroke={tint} strokeWidth={2.5} />
-      </Svg>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space[1] }}>
-        <Text variant="caption" tone="tertiary">
-          Hace {n - 1} días
-        </Text>
-        <Text variant="caption" tone="tertiary">
-          Hoy
-        </Text>
-      </View>
-    </View>
+    <AreaChart
+      points={values.flatMap((y, x) => (y === null ? [] : [{ x, y }]))}
+      domain={[0, Math.max(1, n - 1)]}
+      maxGap={1}
+      tint={tint}
+      height={height}
+      average={average}
+      tickSteps={tickSteps}
+      formatY={format}
+      formatX={day}
+      xLabels={[`Hace ${n - 1} días`, 'Hoy']}
+      label={label}
+    />
   );
 }

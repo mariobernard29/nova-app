@@ -20,6 +20,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { color, font, radius, space, type, type TypeVariant } from '@/theme/tokens';
 
 import { Glass, glass } from './glass';
+import { useSvgId } from './useGrow';
 
 export const haptic = {
   selection: () => Platform.OS !== 'web' && void Haptics.selectionAsync(),
@@ -47,6 +48,22 @@ export function Text({
   return <RNText {...rest} style={[t, { color: c, fontFamily: familyFor(String(t.fontWeight)) }, style]} />;
 }
 
+/** Screen background: a lighter gray at the top that settles into the base tone. */
+function Backdrop() {
+  const id = useSvgId('bg');
+  return (
+    <Svg style={{ position: 'absolute', top: 0, left: 0, right: 0 }} width="100%" height={460} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={color.bg.top} />
+          <Stop offset="1" stopColor={color.bg.base} />
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height={460} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 /** Fades content scrolling under the status bar. */
 function TopScrim({ height }: { height: number }) {
   return (
@@ -57,9 +74,9 @@ function TopScrim({ height }: { height: number }) {
       pointerEvents="none">
       <Defs>
         <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={color.bg.base} stopOpacity={0.96} />
-          <Stop offset={String(height / (height + 18))} stopColor={color.bg.base} stopOpacity={0.85} />
-          <Stop offset="1" stopColor={color.bg.base} stopOpacity={0} />
+          <Stop offset="0" stopColor={color.bg.top} stopOpacity={0.96} />
+          <Stop offset={String(height / (height + 18))} stopColor={color.bg.top} stopOpacity={0.85} />
+          <Stop offset="1" stopColor={color.bg.top} stopOpacity={0} />
         </LinearGradient>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#scrim)" />
@@ -85,6 +102,7 @@ export function Screen({
   const pad = [styles.content, { paddingTop: insets.top + space[3], paddingBottom: (tabBar ? 112 : space[14]) + insets.bottom }];
   return (
     <View style={[styles.screen, { backgroundColor: color.bg.base }]}>
+      <Backdrop />
       {scroll ? (
         <ScrollView contentContainerStyle={pad} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
           {children}

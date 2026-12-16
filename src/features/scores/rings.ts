@@ -80,7 +80,7 @@ export const RING_METRICS: Record<RingKey, RingMetric> = {
     label: 'FC reposo',
     read: (i) => ({ value: i.night?.rhr ?? null, max: 100 }),
     format: (v) => String(Math.round(v)),
-    tint: () => color.state.danger,
+    tint: () => color.accent.heart,
     route: '/health',
   },
   spo2: {
@@ -96,7 +96,7 @@ export const RING_METRICS: Record<RingKey, RingMetric> = {
     label: 'Pasos',
     read: (i) => ({ value: i.today?.steps ?? null, max: i.stepsGoal }),
     format: (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v))),
-    tint: () => color.icon,
+    tint: () => color.accent.steps,
     route: '/activity',
   },
 };

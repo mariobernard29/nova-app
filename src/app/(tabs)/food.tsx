@@ -15,11 +15,12 @@ import { Glass, glass } from '@/ui/glass';
 import { Icon } from '@/ui/icons';
 import { Card, haptic, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
+import { HatchBar } from '@/ui/visuals';
 
 const MACROS = [
-  { key: 'protein', label: 'Proteína', tint: '#7FB2FF' },
-  { key: 'carbs', label: 'Carbohidratos', tint: '#E8C468' },
-  { key: 'fat', label: 'Grasa', tint: '#F2994A' },
+  { key: 'protein', label: 'Proteína', tint: () => color.accent.steps },
+  { key: 'carbs', label: 'Carbohidratos', tint: () => color.accent.strain },
+  { key: 'fat', label: 'Grasa', tint: () => color.accent.sleep },
 ] as const;
 
 function dayLabel(date: string, today: string) {
@@ -95,7 +96,7 @@ export default function FoodScreen() {
             value={data ? data.totals.kcal : null}
             max={e?.target ?? 2000}
             size="md"
-            tint={e && data && data.totals.kcal > e.target ? color.state.warning : color.accent.recovery}
+            tint={e && data && data.totals.kcal > e.target ? color.state.warning : color.accent.food}
             format={(v) => fmtKcal(v)}
             label="kcal consumidas"
             caption={e ? `Meta ${fmtKcal(e.target)}` : undefined}
@@ -128,16 +129,7 @@ export default function FoodScreen() {
                   {Math.round(data.totals[m.key])} g{split ? ` · ${Math.round(split[m.key] * 100)} %` : ''}
                 </Text>
               </View>
-              <View style={[s.track, { backgroundColor: glass.track }]}>
-                <View
-                  style={{
-                    width: `${(split?.[m.key] ?? 0) * 100}%`,
-                    height: '100%',
-                    backgroundColor: m.tint,
-                    borderRadius: radius.pill,
-                  }}
-                />
-              </View>
+              <HatchBar fraction={split?.[m.key] ?? 0} tint={m.tint()} />
             </View>
           ))}
         </Card>
@@ -266,7 +258,6 @@ function ActionButton({ icon, label, onPress }: { icon: 'scan' | 'search'; label
 
 const s = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[1] },
-  track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4] },
   addBtn: {
     width: 32,

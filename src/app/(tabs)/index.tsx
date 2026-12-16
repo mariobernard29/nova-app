@@ -5,7 +5,8 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { MetricsRepo } from '@/db/metricsRepo';
 import { ago } from '@/features/device/status';
 import { vitalsFor, type Vital } from '@/features/scores/health';
-import { sleepSummary } from '@/features/data/summary';
+import { DayHrChart } from '@/features/data/DayHrChart';
+import { sleepSummary, type SleepSummary } from '@/features/data/summary';
 import { READINESS_LABEL, READINESS_PHRASE, ZONE_COLOR } from '@/features/scores/labels';
 import { RING_METRICS, useRings } from '@/features/scores/rings';
 import { useHealthData } from '@/features/scores/useHealthData';
@@ -16,86 +17,83 @@ import { useDevice } from '@/stores/deviceStore';
 import { useProfile } from '@/stores/profileStore';
 import { useSync } from '@/stores/syncStore';
 import { color, space } from '@/theme/tokens';
+import { BandButton } from '@/ui/BandButton';
 import { Disclaimer } from '@/ui/blocks';
 import { Glass, glass } from '@/ui/glass';
-import { useNutritionDay } from '@/features/nutrition/useEnergyDay';
+import { fmtKcal, useNutritionDay } from '@/features/nutrition/useEnergyDay';
 import { useTodaySteps } from '@/stores/liveActivityStore';
+import { GoalBar } from '@/ui/GoalBar';
 import { Icon, type IconName } from '@/ui/icons';
-import { Button, Card, Screen, Text } from '@/ui/primitives';
+import { Button, Card, haptic, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
 import { HeartArt, ParticleOrb, StressGauge } from '@/ui/visuals';
 import { Wordmark } from '@/ui/Wordmark';
+
+/** Deep enough for white text on both themes. */
+const HEART_SOLID = '#D42A45';
 
 const greeting = (h: number) => (h < 6 ? 'Buenas noches' : h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches');
 
 const hhmm = (sec: number) => new Date(sec * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 
-/** Today's steps: a blue pill with the count and a bar that fills toward the daily goal. */
+/** Today's steps: the bar itself fills toward the daily goal. */
 function StepsActivity({ steps, goal }: { steps: number; goal: number }) {
-  const pct = goal > 0 ? Math.min(1, steps / goal) : 0;
-  const blue = color.state.info;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Pasos: ${steps} de ${goal}`}
+    <GoalBar
+      icon="walk"
+      label="Pasos"
+      value={steps.toLocaleString('es')}
+      fraction={goal > 0 ? steps / goal : 0}
+      goal={`Meta ${goal.toLocaleString('es')}`}
+      detail={steps >= goal ? '¡Meta cumplida!' : `Faltan ${(goal - steps).toLocaleString('es')}`}
+      fill={color.bar.steps}
+      a11y={`Pasos: ${steps} de ${goal}`}
       onPress={() => router.push('/activity' as Href)}
-      style={[s.activity, { backgroundColor: glass.fill, flexDirection: 'column', alignItems: 'stretch', gap: space[2] }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <View style={[s.activityPill, { backgroundColor: blue }]}>
-          <Icon name="walk" size={16} tint="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] }}>{steps.toLocaleString('es')}</Text>
-        </View>
-        <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2 }}>
-          PASOS
-        </Text>
-        <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
-          {pct >= 1 ? '¡Meta cumplida!' : `Meta ${goal.toLocaleString('es')}`}
-        </Text>
-      </View>
-      <View
-        style={{
-          height: 6,
-          borderRadius: 3,
-          backgroundColor: glass.track,
-          overflow: 'hidden',
-          marginHorizontal: 4,
-          marginBottom: 2,
-        }}>
-        <View style={{ width: `${Math.round(pct * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: blue }} />
-      </View>
-    </Pressable>
+    />
   );
 }
 
-/** Today's food: an orange pill with kcal eaten and the balance against what you burned so far. */
+/** Last night's sleep against the sleep you needed. */
+function SleepActivity({ sleep, needMin }: { sleep: SleepSummary; needMin: number }) {
+  return (
+    <GoalBar
+      icon="moon"
+      label="Sueño"
+      value={hm(sleep.asleepMin)}
+      fraction={sleep.asleepMin / needMin}
+      goal={`Meta ${hm(needMin)}`}
+      detail={`${hhmm(sleep.startTs)} – ${hhmm(sleep.endTs)}`}
+      fill={color.bar.sleep}
+      a11y={`Sueño: ${hm(sleep.asleepMin)} de ${hm(needMin)} horas`}
+      onPress={() => router.push('/sleep')}
+    />
+  );
+}
+
+/** Today's food: kcal eaten against the daily target, with the balance against what you burned so far. */
 function FoodActivity({ date }: { date: string }) {
   const { data } = useNutritionDay(date);
   const e = data?.energy;
-  const orange = color.accent.strain;
-  const label =
-    !e || e.consumed === 0
+  const eaten = Math.round(data?.totals.kcal ?? 0);
+  const detail =
+    !e || eaten === 0
       ? 'Registra tu comida'
-      : `${e.balance < 0 ? 'Déficit' : 'Superávit'} ${Math.abs(e.balance).toLocaleString('es')}`;
+      : e.remaining < 0
+        ? `${fmtKcal(-e.remaining)} sobre tu meta`
+        : `${e.balance < 0 ? 'Déficit' : 'Superávit'} ${fmtKcal(Math.abs(e.balance))}`;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Comida: ${e?.consumed ?? 0} kilocalorías. ${label}`}
+    <GoalBar
+      icon="food"
+      label="Comida"
+      value={fmtKcal(eaten)}
+      fraction={e && e.target > 0 ? eaten / e.target : 0}
+      goal={e ? `Meta ${fmtKcal(e.target)} kcal` : 'kcal'}
+      detail={detail}
+      fill={color.bar.food}
+      a11y={`Comida: ${eaten} ${e ? `de ${Math.round(e.target)} ` : ''}kilocalorías. ${detail}`}
       onPress={() => router.push('/food' as Href)}
-      style={[s.activity, { backgroundColor: glass.fill }]}>
-      <View style={[s.activityPill, { backgroundColor: orange }]}>
-        <Icon name="food" size={15} tint="#FFFFFF" />
-        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-          {(e?.consumed ?? 0).toLocaleString('es')}
-        </Text>
-      </View>
-      <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2 }}>
-        COMIDA
-      </Text>
-      <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
-        {label}
-      </Text>
-    </Pressable>
+    />
   );
 }
 
@@ -113,6 +111,7 @@ function Eyebrow({ children, right }: { children: string; right?: React.ReactNod
 /** Dashboard row: metric · value, with your 30-day average and an arrow (green when it is the better side). */
 function DashRow({
   icon,
+  tint,
   label,
   value,
   avg,
@@ -121,6 +120,7 @@ function DashRow({
   last,
 }: {
   icon: IconName;
+  tint: string;
   label: string;
   value: string;
   avg?: string;
@@ -139,7 +139,7 @@ function DashRow({
         { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[1] },
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
       ]}>
-      <Icon name={icon} size={18} tint={color.text.tertiary} />
+      <Icon name={icon} size={20} tint={tint} />
       <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2, color: color.text.secondary }}>
         {label.toUpperCase()}
       </Text>
@@ -168,11 +168,31 @@ function DashRow({
   );
 }
 
-const VITAL_META: Record<'rhr' | 'hrv' | 'spo2' | 'temp', { short: string; icon: IconName }> = {
-  rhr: { short: 'FC REP', icon: 'heart' },
-  hrv: { short: 'VFC', icon: 'pulse' },
-  spo2: { short: 'SpO₂', icon: 'drop' },
-  temp: { short: 'TEMP', icon: 'sun' },
+function HeartButton({ icon, title, solid, onPress }: { icon: IconName; title: string; solid?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        haptic.light();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        s.heartBtn,
+        { backgroundColor: solid ? HEART_SOLID : glass.fillStrong, opacity: pressed ? 0.75 : 1 },
+      ]}>
+      <Icon name={icon} size={18} tint={solid ? '#FFFFFF' : color.accent.heart} />
+      <Text variant="label" style={{ fontWeight: '700', color: solid ? '#FFFFFF' : color.text.primary }}>
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+const VITAL_META: Record<'rhr' | 'hrv' | 'spo2' | 'temp', { short: string; icon: IconName; tint: () => string }> = {
+  rhr: { short: 'FC REP', icon: 'heart', tint: () => color.accent.heart },
+  hrv: { short: 'VFC', icon: 'pulse', tint: () => color.accent.recovery },
+  spo2: { short: 'SpO₂', icon: 'drop', tint: () => color.accent.steps },
+  temp: { short: 'TEMP', icon: 'sun', tint: () => color.accent.strain },
 };
 
 /** Health monitor: each vital with a check when it sits inside your personal range. */
@@ -198,7 +218,7 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
                   style={{ fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 }}>
                   {VITAL_META[v.key].short}
                 </Text>
-                <Icon name={VITAL_META[v.key].icon} size={20} tint={color.text.primary} />
+                <Icon name={VITAL_META[v.key].icon} size={22} tint={VITAL_META[v.key].tint()} />
                 <View style={[s.check, { borderColor: tint, backgroundColor: ok ? tint : 'transparent' }]}>
                   <Text style={{ fontSize: 10, fontWeight: '800', color: ok ? color.bg.base : tint, lineHeight: 12 }}>
                     {ok ? '✓' : off ? '!' : '·'}
@@ -265,10 +285,12 @@ export default function TodayScreen() {
       fromYesterday: nightDate !== today,
       health: vitalsFor(repo.db, nightDate),
       calibrationNights,
+      hr,
       lastHr: hr.at(-1) ?? null,
       stressNow: stress.at(-1)?.value ?? null,
       stressAvg: stress.length ? Math.round(stress.reduce((x, y) => x + y.value, 0) / stress.length) : null,
       sleep: latestNight ? sleepSummary(latestNight) : null,
+      sleepNeedMin: latestNight ? (m.get(latestNight.nightOf)?.sleep_need_min ?? null) : null,
     };
   });
 
@@ -301,7 +323,7 @@ export default function TodayScreen() {
           enabled={connected}
         />
       }>
-      {/* Header: profile · centered wordmark (the band and its battery live in the tab bar) */}
+      {/* Header: profile · centered wordmark · band with its battery */}
       <View style={s.header}>
         <Pressable
           accessibilityRole="button"
@@ -320,7 +342,7 @@ export default function TodayScreen() {
         <View style={s.headerCenter} pointerEvents="none">
           <Wordmark height={15} />
         </View>
-        <View style={{ width: 40 }} />
+        <BandButton />
       </View>
 
       <View style={{ gap: 2, marginTop: space[2] }}>
@@ -392,7 +414,7 @@ export default function TodayScreen() {
               s.review,
               { backgroundColor: color.surface[2], borderColor: glass.rim, opacity: pressed ? 0.7 : 1 },
             ]}>
-            <Icon name="moon" size={20} tint={color.text.secondary} />
+            <Icon name="trends" size={20} tint={color.icon} />
             <Text variant="title" style={{ flex: 1 }}>
               Tu día en resumen
             </Text>
@@ -402,74 +424,48 @@ export default function TodayScreen() {
           {/* Today's activities */}
           <Glass padding={16} style={{ gap: space[3] }}>
             <Eyebrow>Actividades de hoy</Eyebrow>
-            {sleep ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/sleep')}
-                style={[s.activity, { backgroundColor: glass.fill }]}>
-                <View style={[s.activityPill, { backgroundColor: color.accent.sleep }]}>
-                  <Icon name="moon" size={15} tint="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                    {hm(sleep.asleepMin)}
-                  </Text>
-                </View>
-                <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2 }}>
-                  SUEÑO
-                </Text>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text variant="caption" tone="secondary">
-                    {hhmm(sleep.startTs)}
-                  </Text>
-                  <Text variant="caption" tone="secondary">
-                    {hhmm(sleep.endTs)}
-                  </Text>
-                </View>
-              </Pressable>
-            ) : null}
+            {sleep ? <SleepActivity sleep={sleep} needMin={data?.sleepNeedMin ?? 480} /> : null}
             <StepsActivity steps={liveSteps} goal={stepsGoal} />
             <FoodActivity date={localDateOf(now)} />
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/live-hr')}
-                style={[s.actionBtn, { borderColor: glass.rim }]}>
-                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1 }}>
-                  ＋ MEDIR FC
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/live-hr')}
-                style={[s.actionBtn, { borderColor: glass.rim }]}>
-                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1 }}>
-                  ◷ SESIÓN EN VIVO
-                </Text>
-              </Pressable>
-            </View>
           </Glass>
 
-          {/* Heart */}
-          <Pressable accessibilityRole="button" onPress={() => router.push('/health')}>
-            <Glass padding={18} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-              <View style={{ flex: 1, gap: space[2] }}>
-                <Eyebrow right={<Icon name="chevron" size={14} tint={color.text.tertiary} />}>Corazón</Eyebrow>
-                <View>
-                  <Text variant="caption" tone="tertiary" style={{ letterSpacing: 1 }}>
-                    FC EN REPOSO
-                  </Text>
-                  <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-                    {night?.rhr != null ? `${Math.round(night.rhr)} lpm` : '–'}
-                  </Text>
-                </View>
-                <View style={[s.tag, { backgroundColor: glass.fill }]}>
-                  <Text variant="caption" style={{ color: color.state.success, fontWeight: '600' }}>
+          {/* Heart: today's curve, and the live / one-off measurements */}
+          <Glass padding={18} style={{ gap: space[3] }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Corazón: ver tus signos"
+              onPress={() => router.push('/health')}
+              style={{ gap: space[3] }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+                <View style={{ flex: 1, gap: space[2] }}>
+                  <Eyebrow right={<Icon name="chevron" size={14} tint={color.text.tertiary} />}>Corazón</Eyebrow>
+                  <View>
+                    <Text variant="caption" tone="secondary">
+                      FC en reposo
+                    </Text>
+                    <Text variant="h1">
+                      {night?.rhr != null ? Math.round(night.rhr) : '–'}
+                      <Text variant="label" tone="secondary">
+                        {' '}
+                        lpm
+                      </Text>
+                    </Text>
+                  </View>
+                  <Text variant="caption" tone="secondary">
                     {data?.lastHr ? `Última lectura ${data.lastHr.bpm} lpm · ${hhmm(data.lastHr.ts)}` : 'Sin lecturas hoy'}
                   </Text>
                 </View>
+                <HeartArt size={84} />
               </View>
-              <HeartArt size={84} />
-            </Glass>
-          </Pressable>
+              {data && data.hr.length > 1 && (
+                <DayHrChart points={data.hr} dayStartTs={toSec(localTimeMs(today))} height={84} compact />
+              )}
+            </Pressable>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <HeartButton icon="heart" title="Medir FC" onPress={() => router.push('/live-hr?mode=spot' as Href)} />
+              <HeartButton icon="pulse" title="Sesión en vivo" onPress={() => router.push('/live-hr')} solid />
+            </View>
+          </Glass>
 
           {/* Stress */}
           {data?.stressNow != null && (
@@ -493,6 +489,7 @@ export default function TodayScreen() {
             <Glass padding={12} style={{ gap: 0 }}>
               <DashRow
                 icon="pulse"
+                tint={color.accent.recovery}
                 label="Variabilidad cardiaca"
                 value={night?.hrv != null ? `${Math.round(night.hrv)} ms` : '–'}
                 avg={vital('hrv')?.baseline ? `${Math.round(vital('hrv')!.baseline!.mean)} ms` : undefined}
@@ -505,6 +502,7 @@ export default function TodayScreen() {
               />
               <DashRow
                 icon="heart"
+                tint={color.accent.heart}
                 label="FC en reposo"
                 value={night?.rhr != null ? `${Math.round(night.rhr)} lpm` : '–'}
                 avg={vital('rhr')?.baseline ? `${Math.round(vital('rhr')!.baseline!.mean)} lpm` : undefined}
@@ -516,7 +514,8 @@ export default function TodayScreen() {
                 }
               />
               <DashRow
-                icon="activity"
+                icon="walk"
+                tint={color.accent.steps}
                 label="Pasos"
                 value={todayRow?.steps != null ? todayRow.steps.toLocaleString('es') : '–'}
                 avg={data?.avg.steps != null ? Math.round(data.avg.steps).toLocaleString('es') : undefined}
@@ -525,6 +524,7 @@ export default function TodayScreen() {
               />
               <DashRow
                 icon="moon"
+                tint={color.accent.sleep}
                 label="Rendimiento del sueño"
                 value={
                   night?.sleep_min && night.sleep_need_min
@@ -541,6 +541,7 @@ export default function TodayScreen() {
               />
               <DashRow
                 icon="sun"
+                tint={color.accent.strain}
                 label="Temperatura"
                 value={
                   night?.temp_dev != null
@@ -574,9 +575,9 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   headerCenter: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
@@ -591,15 +592,14 @@ const s = StyleSheet.create({
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  activity: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: 8, paddingRight: 12, borderRadius: 14 },
-  activityPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 10 },
-  actionBtn: {
+  heartBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    height: 46,
+    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   check: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

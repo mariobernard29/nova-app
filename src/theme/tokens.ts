@@ -5,45 +5,64 @@
  */
 
 const dark = {
-  bg: { base: '#000000', elevated: '#0E0E0E' },
-  surface: { 1: '#111111', 2: '#1A1A1A', 3: '#262626' },
-  border: { subtle: 'rgba(255,255,255,0.06)', default: 'rgba(255,255,255,0.10)' },
-  text: { primary: '#F5F3EE', secondary: '#A1A1A1', tertiary: '#6E6E6E', inverse: '#0B0B0B' },
-  brand: { 300: '#5FA882', 500: '#2F6B4F', 700: '#1F4935' },
-  /** The single accent for icons and the active state (brand green, quieter than a rainbow of tints). */
-  icon: '#5FA882',
-  accent: { recovery: '#5BE08F', sleep: '#8E7CF0', strain: '#F2994A' },
-  state: { success: '#5BE08F', warning: '#E8C468', danger: '#E86A5A', info: '#7FB2FF' },
-  sleepStage: { awake: 'rgba(245,243,238,0.6)', rem: '#C6B5FF', light: '#9B7BFF', deep: '#5B3FD1' },
+  /** Graphite gray; `top` is the lighter tone at the top of every screen, fading into `base`. */
+  bg: { base: '#272C35', top: '#303743', elevated: '#2E343F' },
+  surface: { 1: '#363D4A', 2: '#404859', 3: '#505A6E' },
+  border: { subtle: 'rgba(255,255,255,0.08)', default: 'rgba(255,255,255,0.14)' },
+  text: { primary: '#F7F8FA', secondary: '#C6CCD7', tertiary: '#AAB2C0', inverse: '#12151B' },
+  brand: { 300: '#2FE0A0', 500: '#12A870', 700: '#0C6E4A' },
+  /** The single accent for icons and the active state. */
+  icon: '#2FE0A0',
+  /** One hue per metric, the same on every screen. */
+  accent: {
+    recovery: '#0DB872',
+    sleep: '#9A78FF',
+    strain: '#EB781F',
+    steps: '#2E9BFF',
+    food: '#F0559D',
+    heart: '#FF4D62',
+  },
+  /** Goal-bar fills [start, end]: deep enough for white text on top. */
+  bar: { steps: ['#1463D6', '#1F7AE8'], sleep: ['#6438E0', '#8557F5'], food: ['#C91B68', '#E03A7E'] },
+  state: { success: '#22D98B', warning: '#FFC93C', danger: '#FF6B76', info: '#4DAAFF' },
+  sleepStage: { awake: '#DB8719', rem: '#12A0C8', light: '#B57BFF', deep: '#4A6CF7' },
 };
 
 type Palette = typeof dark;
 
 const light: Palette = {
-  bg: { base: '#FFFFFF', elevated: '#F7F7F5' },
-  surface: { 1: '#F4F4F2', 2: '#ECECE9', 3: '#E2E2DE' },
-  border: { subtle: 'rgba(0,0,0,0.06)', default: 'rgba(0,0,0,0.10)' },
-  text: { primary: '#0B0B0B', secondary: '#5E5E5E', tertiary: '#9A9A9A', inverse: '#F5F3EE' },
-  brand: { 300: '#2F6B4F', 500: '#2F6B4F', 700: '#1F4935' },
-  icon: '#2F6B4F',
-  accent: { recovery: '#1E9E5A', sleep: '#5B4BC4', strain: '#D9731E' },
-  state: { success: '#1E9E5A', warning: '#B8860B', danger: '#C9452F', info: '#2F6FD6' },
-  sleepStage: { awake: 'rgba(11,11,11,0.35)', rem: '#A08CF5', light: '#7B66E0', deep: '#3E2AA8' },
+  bg: { base: '#E6E9EE', top: '#F1F3F6', elevated: '#F7F8FA' },
+  surface: { 1: '#FFFFFF', 2: '#F2F4F7', 3: '#D9DDE5' },
+  border: { subtle: 'rgba(18,21,27,0.07)', default: 'rgba(18,21,27,0.13)' },
+  text: { primary: '#12151B', secondary: '#4E5562', tertiary: '#626977', inverse: '#F7F8FA' },
+  brand: { 300: '#0A8A57', 500: '#0A8A57', 700: '#0C6E4A' },
+  icon: '#0A8A57',
+  accent: {
+    recovery: '#0FA968',
+    sleep: '#7A4DFF',
+    strain: '#E8690B',
+    steps: '#1A7DF0',
+    food: '#E0347F',
+    heart: '#E5344A',
+  },
+  bar: { steps: ['#1463D6', '#1F7AE8'], sleep: ['#6438E0', '#8557F5'], food: ['#C91B68', '#E03A7E'] },
+  state: { success: '#0B8A56', warning: '#A86A00', danger: '#D32F45', info: '#1A6FDB' },
+  sleepStage: { awake: '#E08A00', rem: '#0E9CC4', light: '#8F6BFF', deep: '#3B49D9' },
 };
 
 const glassDark = {
-  fill: 'rgba(255,255,255,0.055)',
-  fillStrong: 'rgba(255,255,255,0.09)',
-  rim: 'rgba(255,255,255,0.12)',
-  rimSoft: 'rgba(255,255,255,0.07)',
-  track: 'rgba(255,255,255,0.08)',
+  fill: 'rgba(255,255,255,0.07)',
+  fillStrong: 'rgba(255,255,255,0.12)',
+  rim: 'rgba(255,255,255,0.13)',
+  rimSoft: 'rgba(255,255,255,0.08)',
+  track: 'rgba(255,255,255,0.11)',
 };
 const glassLight: typeof glassDark = {
-  fill: 'rgba(0,0,0,0.035)',
-  fillStrong: 'rgba(0,0,0,0.06)',
-  rim: 'rgba(0,0,0,0.08)',
-  rimSoft: 'rgba(0,0,0,0.05)',
-  track: 'rgba(0,0,0,0.07)',
+  fill: 'rgba(18,21,27,0.045)',
+  fillStrong: 'rgba(18,21,27,0.08)',
+  rim: 'rgba(18,21,27,0.09)',
+  rimSoft: 'rgba(18,21,27,0.06)',
+  track: 'rgba(18,21,27,0.09)',
 };
 
 export type Scheme = 'dark' | 'light';
@@ -73,6 +92,30 @@ export function themed<T extends object>(make: () => T): T {
 export const color = live<Palette>(() => (scheme === 'dark' ? dark : light));
 export const glassTokens = live(() => (scheme === 'dark' ? glassDark : glassLight));
 export const gradient = live(() => ({ track: (scheme === 'dark' ? glassDark : glassLight).track }));
+
+/**
+ * Two-stop gradient for a metric color: the color itself and a brighter neighbour hue
+ * (blue leans to cyan, orange to amber, violet to magenta…). Non-hex colors come back flat.
+ */
+export function ramp(hex: string): [string, string] {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return [hex, hex];
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d < 0.08) return [hex, hex];
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const hue = 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  const h2 = (hue + (hue > 185 && hue < 240 ? -20 : 20) + 360) % 360;
+  const l2 = Math.min(0.72, l + 0.08);
+  const c = (1 - Math.abs(2 * l2 - 1)) * Math.min(1, sat * 1.05);
+  const channel = (n: number) => {
+    const k = (n + h2 / 60) % 6;
+    return Math.round((l2 + c / 2 - c * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return [hex, `#${[5, 3, 1].map((n) => channel(n).toString(16).padStart(2, '0')).join('')}`];
+}
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 14: 56 } as const;
 export const radius = { chip: 12, row: 22, card: 28, sheet: 32, pill: 999 } as const;

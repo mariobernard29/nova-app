@@ -1,5 +1,5 @@
 /**
- * Surfaces: a quiet card on a solid background (black in dark mode, white in light mode).
+ * Surfaces: a card one step lighter than the graphite (dark) or light-gray (light) background.
  * iOS 26+ uses Apple's native Liquid Glass; elsewhere a flat fill with a hairline rim.
  * All tones come from the active theme at render time.
  */

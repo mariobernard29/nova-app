@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -45,8 +46,9 @@ function useScreenAwake(on: boolean) {
   }, [on]);
 }
 
-/** Live HR (0x69 type 6, ~1 Hz) + one-off measurement (0x69 type 1). */
+/** Live HR (0x69 type 6, ~1 Hz) + one-off measurement (0x69 type 1). `?mode=spot` opens measuring right away. */
 export default function LiveHrScreen() {
+  const spotFirst = useLocalSearchParams<{ mode?: string }>().mode === 'spot';
   const connected = useDevice((s) => s.status === 'connected');
   const { live, spot, startLive, stopLive, measureSpot, cancelSpot } = useHeartRate();
   const [now, setNow] = useState(() => Date.now());
@@ -56,12 +58,15 @@ export default function LiveHrScreen() {
 
   // Start on open, stop on leave.
   useEffect(() => {
-    if (useDevice.getState().status === 'connected') startLive();
+    if (useDevice.getState().status === 'connected') {
+      if (spotFirst) void useHeartRate.getState().measureSpot();
+      else startLive();
+    }
     return () => {
       void useHeartRate.getState().stopLive();
       void useHeartRate.getState().cancelSpot();
     };
-  }, [startLive]);
+  }, [startLive, spotFirst]);
 
   useEffect(() => {
     if (!running && !measuring) return;
@@ -85,108 +90,112 @@ export default function LiveHrScreen() {
     <Screen>
       <ScreenHeader title="Frecuencia cardiaca" />
 
-      <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Pill>
-            <StatusDot tone={tone} />
-            <Text variant="caption">{phaseLabel(live.phase, live.status)}</Text>
-          </Pill>
-          {live.startedAt && running && (
-            <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
-              {formatDuration(now - live.startedAt)}
+      <View style={{ flexDirection: spotFirst ? 'column-reverse' : 'column', gap: space[4] }}>
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Pill>
+              <StatusDot tone={tone} />
+              <Text variant="caption">{phaseLabel(live.phase, live.status)}</Text>
+            </Pill>
+            {live.startedAt && running && (
+              <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+                {formatDuration(now - live.startedAt)}
+              </Text>
+            )}
+          </View>
+
+          <View
+            style={{ alignItems: 'center', paddingVertical: space[2] }}
+            accessible
+            accessibilityLabel={live.bpm ? `${live.bpm} latidos por minuto` : 'Sin lectura'}>
+            <GlowRing size={240} active={live.phase === 'live'}>
+              <Text
+                variant="caption"
+                style={{
+                  fontWeight: '700',
+                  letterSpacing: 1.8,
+                  color: live.phase === 'live' ? color.text.primary : color.text.secondary,
+                }}>
+                {live.phase === 'live' ? 'EN VIVO' : phaseLabel(live.phase, live.status).toUpperCase()}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                <HeartPulse bpm={live.phase === 'live' ? live.bpm : null} size={28} />
+                <Text
+                  variant="display"
+                  style={{ fontSize: 64, lineHeight: 70, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  {live.phase === 'live' && live.bpm ? live.bpm : '--'}
+                </Text>
+              </View>
+              <Text variant="label" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+                lpm{live.startedAt && running ? ` · ${formatDuration(now - live.startedAt)}` : ''}
+              </Text>
+            </GlowRing>
+          </View>
+
+          <HrChart points={live.series.points} now={Math.max(now, live.series.points.at(-1)?.t ?? 0)} />
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space[2] }}>
+            {(
+              [
+                ['Mín', live.stats.min],
+                ['Prom', live.stats.avg],
+                ['Máx', live.stats.max],
+              ] as const
+            ).map(([label, v]) => (
+              <View key={label} style={{ alignItems: 'center', flex: 1 }}>
+                <Text variant="overline" tone="secondary">
+                  {label}
+                </Text>
+                <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
+                  {v ?? '—'}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {running ? (
+            <Button title="Detener" kind="secondary" onPress={() => void stopLive()} />
+          ) : (
+            <Button title="Iniciar en vivo" disabled={!connected || measuring} onPress={startLive} />
+          )}
+          {live.restarts > 0 && (
+            <Text variant="caption" tone="tertiary">
+              El sensor se reinició {live.restarts} {live.restarts === 1 ? 'vez' : 'veces'} por falta de datos.
             </Text>
           )}
-        </View>
+        </Card>
 
-        <View
-          style={{ alignItems: 'center', paddingVertical: space[2] }}
-          accessible
-          accessibilityLabel={live.bpm ? `${live.bpm} latidos por minuto` : 'Sin lectura'}>
-          <GlowRing size={240} active={live.phase === 'live'}>
-            <Text
-              variant="caption"
-              style={{
-                fontWeight: '700',
-                letterSpacing: 1.8,
-                color: live.phase === 'live' ? color.accent.recovery : color.text.secondary,
-              }}>
-              {live.phase === 'live' ? 'EN VIVO' : phaseLabel(live.phase, live.status).toUpperCase()}
+        <Card>
+          <Text variant="overline" tone="secondary">
+            Medición puntual
+          </Text>
+          <Text variant="label" tone="secondary">
+            Una lectura más estable, como la de QRing. Tarda unos {SPOT_EXPECTED_S} s; quédate quieto con la pulsera firme.
+          </Text>
+          {measuring && <Row label="Midiendo…" value={`${elapsedSpot} s`} />}
+          {spot.phase === 'done' && spot.bpm && <Row label="Resultado" value={`${spot.bpm} lpm`} />}
+          {spot.phase === 'error' && spot.error && (
+            <Text variant="label" tone="warning">
+              {spot.error}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-              <HeartPulse bpm={live.phase === 'live' ? live.bpm : null} size={28} />
-              <Text variant="display" style={{ fontSize: 64, lineHeight: 70, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                {live.phase === 'live' && live.bpm ? live.bpm : '--'}
-              </Text>
-            </View>
-            <Text variant="label" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
-              lpm{live.startedAt && running ? ` · ${formatDuration(now - live.startedAt)}` : ''}
+          )}
+          {measuring ? (
+            <Button title="Cancelar" kind="ghost" onPress={() => void cancelSpot()} />
+          ) : (
+            <Button
+              title={spot.phase === 'done' ? 'Medir de nuevo' : 'Medir'}
+              kind="secondary"
+              disabled={!connected}
+              onPress={() => void measureSpot()}
+            />
+          )}
+          {running && !measuring && (
+            <Text variant="caption" tone="tertiary">
+              Medir detiene la FC en vivo.
             </Text>
-          </GlowRing>
-        </View>
-
-        <HrChart points={live.series.points} now={Math.max(now, live.series.points.at(-1)?.t ?? 0)} />
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space[2] }}>
-          {(
-            [
-              ['Mín', live.stats.min],
-              ['Prom', live.stats.avg],
-              ['Máx', live.stats.max],
-            ] as const
-          ).map(([label, v]) => (
-            <View key={label} style={{ alignItems: 'center', flex: 1 }}>
-              <Text variant="overline" tone="secondary">
-                {label}
-              </Text>
-              <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
-                {v ?? '—'}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {running ? (
-          <Button title="Detener" kind="secondary" onPress={() => void stopLive()} />
-        ) : (
-          <Button title="Iniciar en vivo" disabled={!connected || measuring} onPress={startLive} />
-        )}
-        {live.restarts > 0 && (
-          <Text variant="caption" tone="tertiary">
-            El sensor se reinició {live.restarts} {live.restarts === 1 ? 'vez' : 'veces'} por falta de datos.
-          </Text>
-        )}
-      </Card>
-
-      <Card>
-        <Text variant="overline" tone="secondary">
-          Medición puntual
-        </Text>
-        <Text variant="label" tone="secondary">
-          Una lectura más estable, como la de QRing. Tarda unos {SPOT_EXPECTED_S} s; quédate quieto con la pulsera firme.
-        </Text>
-        {measuring && <Row label="Midiendo…" value={`${elapsedSpot} s`} />}
-        {spot.phase === 'done' && spot.bpm && <Row label="Resultado" value={`${spot.bpm} lpm`} />}
-        {spot.phase === 'error' && spot.error && (
-          <Text variant="label" tone="warning">
-            {spot.error}
-          </Text>
-        )}
-        {measuring ? (
-          <Button title="Cancelar" kind="ghost" onPress={() => void cancelSpot()} />
-        ) : (
-          <Button
-            title={spot.phase === 'done' ? 'Medir de nuevo' : 'Medir'}
-            kind="secondary"
-            disabled={!connected}
-            onPress={() => void measureSpot()}
-          />
-        )}
-        {running && !measuring && (
-          <Text variant="caption" tone="tertiary">
-            Medir detiene la FC en vivo.
-          </Text>
-        )}
-      </Card>
+          )}
+        </Card>
+      </View>
 
       {!connected && (
         <Text variant="label" tone="warning">

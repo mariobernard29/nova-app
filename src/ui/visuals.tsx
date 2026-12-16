@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { color, currentScheme, glassTokens } from '@/theme/tokens';
+import { color, currentScheme, glassTokens, ramp } from '@/theme/tokens';
 
 import { Text } from './primitives';
+import { useGrow, useSvgId } from './useGrow';
 
 function rng(seed: number) {
   let a = seed | 0;
@@ -60,7 +61,7 @@ export function ParticleOrb({
       return { x: R + rad * Math.cos(a), y: R + rad * Math.sin(a), s: 0.6 + r() * 1.6, o: 0.25 + r() * 0.75 };
     });
   }, [R, count]);
-  const dark = currentScheme() === 'dark';
+  const [from, to] = ramp(tint);
 
   return (
     <View
@@ -77,14 +78,14 @@ export function ParticleOrb({
         <Svg width={size} height={size}>
           <Defs>
             <RadialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0.45" stopColor={dark ? '#000000' : '#FFFFFF'} stopOpacity={dark ? 0.9 : 0.85} />
-              <Stop offset="0.8" stopColor={tint} stopOpacity={0.28} />
-              <Stop offset="1" stopColor={tint} stopOpacity={0.05} />
+              <Stop offset="0.45" stopColor={color.bg.top} stopOpacity={0.9} />
+              <Stop offset="0.8" stopColor={from} stopOpacity={0.4} />
+              <Stop offset="1" stopColor={from} stopOpacity={0.06} />
             </RadialGradient>
           </Defs>
           <Circle cx={R} cy={R} r={R} fill="url(#orbGlow)" />
           {dots.map((d, i) => (
-            <Circle key={i} cx={d.x} cy={d.y} r={d.s} fill={tint} opacity={d.o} />
+            <Circle key={i} cx={d.x} cy={d.y} r={d.s} fill={i % 3 ? from : to} opacity={d.o} />
           ))}
         </Svg>
       </Animated.View>
@@ -105,16 +106,16 @@ export function ParticleOrb({
 
 // ---------------------------------------------------------------- illustrated heart
 
-/** A soft, shaded heart (silver in dark mode, graphite in light mode). */
+/** A glossy heart in the heart-rate color. */
 export function HeartArt({ size = 72 }: { size?: number }) {
   const dark = currentScheme() === 'dark';
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
         <RadialGradient id="heartShade" cx="38%" cy="32%" r="70%">
-          <Stop offset="0" stopColor={dark ? '#E9E9E9' : '#8A8A8A'} />
-          <Stop offset="0.55" stopColor={dark ? '#8C8C8C' : '#4A4A4A'} />
-          <Stop offset="1" stopColor={dark ? '#3A3A3A' : '#1E1E1E'} />
+          <Stop offset="0" stopColor="#FF9A7A" />
+          <Stop offset="0.5" stopColor={color.accent.heart} />
+          <Stop offset="1" stopColor="#A8123A" />
         </RadialGradient>
       </Defs>
       <Path
@@ -124,7 +125,7 @@ export function HeartArt({ size = 72 }: { size?: number }) {
       <Path
         d="M34 22 C26 24 21 31 22 39"
         stroke="#FFFFFF"
-        strokeOpacity={dark ? 0.35 : 0.25}
+        strokeOpacity={dark ? 0.55 : 0.45}
         strokeWidth={3}
         strokeLinecap="round"
         fill="none"
@@ -152,24 +153,26 @@ export function StressGauge({ value, size = 220 }: { value: number | null; size?
   const polar = (t: number) => [cx + r * Math.cos(Math.PI * (1 - t)), cy - r * Math.sin(Math.PI * (1 - t))];
   const [x0, y0] = polar(0);
   const [x1, y1] = polar(1);
-  const t = value === null ? null : Math.max(0, Math.min(1, value / 100));
+  const grow = useGrow(1000);
+  const t = value === null ? null : Math.max(0, Math.min(1, value / 100)) * grow;
   const lvl = value === null ? null : stressLevel(value);
   const tick =
-    t === null ? null : [polar(t), [cx + (r - 18) * Math.cos(Math.PI * (1 - t)), cy - (r - 18) * Math.sin(Math.PI * (1 - t))]];
+    t === null ? null : [polar(t), [cx + (r - 20) * Math.cos(Math.PI * (1 - t)), cy - (r - 20) * Math.sin(Math.PI * (1 - t))]];
   return (
     <View style={{ width: w, height: h + 20, alignItems: 'center' }}>
       <Svg width={w} height={h}>
         <Defs>
           <LinearGradient id="stressArc" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor={color.state.info} />
-            <Stop offset="0.5" stopColor={color.state.success} />
-            <Stop offset="1" stopColor={color.state.warning} />
+            <Stop offset="0.4" stopColor={color.state.success} />
+            <Stop offset="0.72" stopColor={color.state.warning} />
+            <Stop offset="1" stopColor={color.state.danger} />
           </LinearGradient>
         </Defs>
         <Path
           d={`M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`}
           stroke="url(#stressArc)"
-          strokeWidth={6}
+          strokeWidth={14}
           strokeLinecap="round"
           fill="none"
         />
@@ -208,17 +211,31 @@ export function StressGauge({ value, size = 220 }: { value: number | null; size?
 // ---------------------------------------------------------------- hatched bars
 
 /** A bar on a diagonally hatched track; `fraction` 0–1 of the track is filled. */
-export function HatchBar({ fraction, tint, height = 10, id }: { fraction: number; tint: string; height?: number; id: string }) {
+export function HatchBar({ fraction, tint, height = 12 }: { fraction: number; tint: string; height?: number }) {
+  const grow = useGrow();
+  const gid = useSvgId('hatch');
+  const [from, to] = ramp(tint);
   return (
-    <View style={{ height, borderRadius: 3, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: 5, overflow: 'hidden' }}>
       <Svg width="100%" height={height}>
         <Defs>
-          <Pattern id={`hatch-${id}`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
+          <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+          <Pattern id={`${gid}p`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
             <Line x1={0} y1={0} x2={0} y2={6} stroke={glassTokens.rim} strokeWidth={2} />
           </Pattern>
         </Defs>
-        <Rect x={0} y={0} width="100%" height={height} fill={`url(#hatch-${id})`} />
-        <Rect x={0} y={0} width={`${Math.max(0, Math.min(1, fraction)) * 100}%`} height={height} rx={2} fill={tint} />
+        <Rect x={0} y={0} width="100%" height={height} fill={`url(#${gid}p)`} />
+        <Rect
+          x={0}
+          y={0}
+          width={`${Math.max(0, Math.min(1, fraction)) * grow * 100}%`}
+          height={height}
+          rx={5}
+          fill={`url(#${gid})`}
+        />
       </Svg>
     </View>
   );
@@ -264,14 +281,14 @@ export function GlowRing({
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id="liveStroke" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#2F8FD6" />
-            <Stop offset="1" stopColor={color.accent.recovery} />
+            <Stop offset="0" stopColor={color.accent.heart} />
+            <Stop offset="1" stopColor={ramp(color.accent.strain)[1]} />
           </LinearGradient>
         </Defs>
         <G opacity={a}>
           <Circle cx={c} cy={c} r={r} stroke="url(#liveStroke)" strokeOpacity={0.08} strokeWidth={34} fill="none" />
           <Circle cx={c} cy={c} r={r} stroke="url(#liveStroke)" strokeOpacity={0.16} strokeWidth={20} fill="none" />
-          <Circle cx={c} cy={c} r={r} stroke="url(#liveStroke)" strokeWidth={6} fill="none" />
+          <Circle cx={c} cy={c} r={r} stroke="url(#liveStroke)" strokeWidth={10} fill="none" />
         </G>
       </Svg>
       {children}

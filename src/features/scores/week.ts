@@ -3,12 +3,17 @@ import type { SqlDb } from '@/db/sql';
 import { addDays, localTimeMs, type LocalDate } from '@/lib/dates';
 
 /** The last 7 local days (oldest first), with their metrics row if any. */
-export function weekOf(db: SqlDb, today: LocalDate): { date: LocalDate; label: string; row: DailyMetricsRow | null }[] {
+export function weekOf(
+  db: SqlDb,
+  today: LocalDate,
+): { date: LocalDate; label: string; detail: string; row: DailyMetricsRow | null }[] {
   const rows = new Map(new MetricsRepo(db).range(addDays(today, -6), today).map((r) => [r.date, r]));
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(today, i - 6);
     const label = new Date(localTimeMs(date)).toLocaleDateString('es', { weekday: 'narrow' }).toUpperCase();
-    return { date, label, row: rows.get(date) ?? null };
+    const detail =
+      date === today ? 'Hoy' : new Date(localTimeMs(date)).toLocaleDateString('es', { weekday: 'long', day: 'numeric' });
+    return { date, label, detail, row: rows.get(date) ?? null };
   });
 }
 

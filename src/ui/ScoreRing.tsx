@@ -1,14 +1,15 @@
 /**
- * 270° score ring: a solid arc on a quiet track (no gradients), opening at the bottom.
+ * 270° score ring: a vivid gradient arc with a soft glow and a bright tip, opening at the bottom.
  * Animates from 0 with a count-up (900 ms, ease-out); respects Reduce Motion.
  */
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { color, gradient } from '@/theme/tokens';
+import { color, ramp } from '@/theme/tokens';
 
 import { Text } from './primitives';
+import { useSvgId } from './useGrow';
 
 const SWEEP = 270;
 const START = 135; // degrees, clockwise from +x: opening at the bottom
@@ -24,10 +25,10 @@ function arc(cx: number, cy: number, r: number, from: number, to: number) {
 }
 
 const SIZES = {
-  lg: { d: 220, stroke: 14, value: 60 },
-  md: { d: 172, stroke: 12, value: 46 },
-  trio: { d: 104, stroke: 8, value: 26 },
-  sm: { d: 64, stroke: 6, value: 18 },
+  lg: { d: 220, stroke: 18, value: 60 },
+  md: { d: 184, stroke: 16, value: 46 },
+  trio: { d: 104, stroke: 10, value: 26 },
+  sm: { d: 64, stroke: 7, value: 18 },
 } as const;
 
 export function ScoreRing({
@@ -52,6 +53,7 @@ export function ScoreRing({
 }) {
   const { d, stroke, value: valueSize } = SIZES[size];
   const [shown, setShown] = useState(0);
+  const id = useSvgId('ring');
 
   useEffect(() => {
     if (value === null) return;
@@ -75,9 +77,12 @@ export function ScoreRing({
   }, [value]);
 
   const c = d / 2;
-  const r = c - stroke / 2 - 1;
+  const glow = stroke * 0.45;
+  const r = c - stroke / 2 - glow / 2;
   const fraction = value === null ? 0 : Math.max(0, Math.min(1, shown / max));
-  const arcColor = tint ?? color.icon;
+  const [from, to] = ramp(tint ?? color.icon);
+  const end = START + Math.max(1, fraction * SWEEP);
+  const [tipX, tipY] = polar(c, c, r, end);
   const inside = size === 'lg' || size === 'md';
 
   return (
@@ -89,19 +94,31 @@ export function ScoreRing({
       <Svg width={d} height={d} style={{ position: 'absolute' }}>
         <Path
           d={arc(c, c, r, START, START + SWEEP)}
-          stroke={gradient.track}
+          stroke={from}
+          strokeOpacity={0.2}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
         />
         {fraction > 0.004 && (
-          <Path
-            d={arc(c, c, r, START, START + Math.max(1, fraction * SWEEP))}
-            stroke={arcColor}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            fill="none"
-          />
+          <>
+            <Defs>
+              <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={d} x2={d} y2={0}>
+                <Stop offset="0.1" stopColor={from} />
+                <Stop offset="0.9" stopColor={to} />
+              </LinearGradient>
+            </Defs>
+            <Path
+              d={arc(c, c, r, START, end)}
+              stroke={from}
+              strokeOpacity={0.22}
+              strokeWidth={stroke + glow}
+              strokeLinecap="round"
+              fill="none"
+            />
+            <Path d={arc(c, c, r, START, end)} stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" fill="none" />
+            <Circle cx={tipX} cy={tipY} r={stroke * 0.22} fill="#FFFFFF" opacity={0.9} />
+          </>
         )}
       </Svg>
       {value === null ? (

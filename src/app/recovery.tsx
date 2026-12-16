@@ -71,7 +71,7 @@ export default function RecoveryScreen() {
             Últimos 7 días
           </Text>
           <WeeklyBars
-            data={data.week.map((d) => ({ label: d.label, value: d.row?.recovery ?? null }))}
+            data={data.week.map((d) => ({ label: d.label, detail: d.detail, value: d.row?.recovery ?? null }))}
             max={100}
             tint={color.accent.recovery}
             format={(x) => `${x}%`}

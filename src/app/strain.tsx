@@ -23,7 +23,7 @@ const ZONES = [
   { label: 'Zona 1 (50–60%)', i: 0 },
 ] as const;
 const zoneTint = (i: number) =>
-  [color.text.secondary, color.state.info, color.state.success, color.accent.strain, color.state.danger][i];
+  [color.text.secondary, color.accent.steps, color.accent.recovery, color.accent.strain, color.accent.heart][i];
 const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 
 export default function StrainScreen() {
@@ -66,7 +66,7 @@ export default function StrainScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
                 <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 0.8, flex: 1 }}>
                   {z.label.toUpperCase()}{' '}
-                  <Text variant="caption" style={{ color: z.tint }}>
+                  <Text variant="caption" tone="secondary">
                     {z.min > 0 && z.min / data.covered < 0.005 ? '<1' : Math.round((z.min / data.covered) * 100)}%
                   </Text>
                 </Text>
@@ -74,7 +74,7 @@ export default function StrainScreen() {
                   {hm(z.min)}
                 </Text>
               </View>
-              <HatchBar id={z.label} fraction={z.min / data.covered} tint={z.tint} />
+              <HatchBar fraction={z.min / data.covered} tint={z.tint} />
             </View>
           ))}
         </Card>
@@ -99,9 +99,9 @@ export default function StrainScreen() {
             Últimos 7 días
           </Text>
           <WeeklyBars
-            data={data.week.map((d) => ({ label: d.label, value: d.row?.strain ?? null }))}
+            data={data.week.map((d) => ({ label: d.label, detail: d.detail, value: d.row?.strain ?? null }))}
             max={21}
-            tint={color.accent.sleep}
+            tint={color.accent.strain}
             format={(x) => x.toFixed(1)}
           />
         </Card>
