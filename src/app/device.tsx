@@ -36,8 +36,8 @@ function BigBattery({ level, charging }: { level: number | null; charging: boole
         {level === null ? '––' : `${level}`}
         <Text style={{ fontSize: 20, fontWeight: '600', color: color.text.secondary }}> %</Text>
       </Text>
-      <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: charging ? color.state.success : color.text.secondary }}>
-        {charging ? 'CARGANDO' : 'BATERÍA'}
+      <Text variant="caption" style={{ fontWeight: '600', color: charging ? color.state.success : color.text.secondary }}>
+        {charging ? 'Cargando' : 'Batería'}
       </Text>
     </View>
   );
@@ -88,11 +88,15 @@ export default function DeviceScreen() {
     <Screen>
       {/* Header: close · title · info */}
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar"
+          hitSlop={12}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
           <Icon name="close" size={24} tint={color.text.primary} />
         </Pressable>
-        <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.8, color: color.text.primary }}>
-          AJUSTES DE LA PULSERA
+        <Text variant="title" accessibilityRole="header">
+          Ajustes de la pulsera
         </Text>
         <View style={{ width: 24 }} />
       </View>
@@ -113,10 +117,8 @@ export default function DeviceScreen() {
           {/* Connection + last sync */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3] }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                variant="caption"
-                style={{ fontWeight: '700', letterSpacing: 1.4, color: connected ? color.state.success : color.text.tertiary }}>
-                {connected ? 'CONECTADA A' : statusLabel(d.status, d.nextRetryAt).toUpperCase()}
+              <Text variant="caption" style={{ fontWeight: '600', color: connected ? color.state.success : color.text.tertiary }}>
+                {connected ? 'Conectada a' : statusLabel(d.status, d.nextRetryAt)}
               </Text>
               <Text variant="title" style={{ fontWeight: '700' }}>
                 {BAND_MODEL}
@@ -134,8 +136,8 @@ export default function DeviceScreen() {
                 void sync.syncNow('manual');
               }}
               style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.2, color: color.text.secondary }}>
-                ÚLTIMA SINCRONIZACIÓN
+              <Text variant="caption" tone="secondary">
+                Última sincronización
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
@@ -177,24 +179,41 @@ export default function DeviceScreen() {
                 </Text>
               )}
               {!connected && (
-                <Button title="Reconectar ahora" loading={d.status === 'connecting'} disabled={d.bluetooth !== 'on'} onPress={() => void d.reconnectNow()} />
+                <Button
+                  title="Reconectar ahora"
+                  loading={d.status === 'connecting'}
+                  disabled={d.bluetooth !== 'on'}
+                  onPress={() => void d.reconnectNow()}
+                />
               )}
 
               <Section title="En tu muñeca">
                 <SettingRow
                   icon="alarm"
                   title="Alarmas"
-                  subtitle={nextAlarm ? `${fmtClock(nextAlarm)} · ${daysLabel(nextAlarm.days)}` : 'Vibran en tu pulsera; apágalas con su botón'}
+                  subtitle={
+                    nextAlarm
+                      ? `${fmtClock(nextAlarm)} · ${daysLabel(nextAlarm.days)}`
+                      : 'Vibran en tu pulsera; apágalas con su botón'
+                  }
                   value={activeAlarms.length ? `${activeAlarms.length} activa${activeAlarms.length > 1 ? 's' : ''}` : undefined}
                   onPress={() => router.push('/alarms' as Href)}
                 />
                 <SettingRow
                   icon="bed"
                   title="Planificador de sueño"
-                  subtitle={alarms.plan.enabled ? `Despertar ${alarms.plan.windowMin ? 'inteligente' : 'a las'} ${fmtClock(alarms.plan.wake)}` : 'Hora de dormir y despertar inteligente'}
+                  subtitle={
+                    alarms.plan.enabled
+                      ? `Despertar ${alarms.plan.windowMin ? 'inteligente' : 'a las'} ${fmtClock(alarms.plan.wake)}`
+                      : 'Hora de dormir y despertar inteligente'
+                  }
                   onPress={() => router.push('/sleep-planner' as Href)}
                 />
-                <SettingRow icon="vibrate" title={finding ? 'Vibrando…' : 'Buscar mi pulsera'} onPress={connected ? find : undefined} />
+                <SettingRow
+                  icon="vibrate"
+                  title={finding ? 'Vibrando…' : 'Buscar mi pulsera'}
+                  onPress={connected ? find : undefined}
+                />
                 <SettingRow icon="pulse" title="Frecuencia cardiaca en vivo" onPress={() => router.push('/live-hr')} last />
               </Section>
 
@@ -221,7 +240,9 @@ export default function DeviceScreen() {
                     icon="sync"
                     title="Sincronizar en segundo plano"
                     subtitle="Necesario para el despertar inteligente"
-                    right={<Toggle value={bg.enabled} onChange={(v) => void bg.setEnabled(v)} label="Sincronizar en segundo plano" />}
+                    right={
+                      <Toggle value={bg.enabled} onChange={(v) => void bg.setEnabled(v)} label="Sincronizar en segundo plano" />
+                    }
                     last
                   />
                 )}
@@ -251,11 +272,15 @@ export default function DeviceScreen() {
               </Section>
               <Section title="Datos">
                 <SettingRow icon="trends" title="Datos sincronizados" onPress={() => router.push('/data')} />
-                {connected && <SettingRow icon="battery" title="Actualizar batería" onPress={() => void d.refreshBattery()} last />}
+                {connected && (
+                  <SettingRow icon="battery" title="Actualizar batería" onPress={() => void d.refreshBattery()} last />
+                )}
               </Section>
               {d.remembered && <BackgroundCard />}
               <Button title="Desvincular pulsera" kind="danger" onPress={confirmUnpair} />
-              {d.transportKind === 'mock' && connected && <Button title="Simular desconexión (dev)" kind="ghost" onPress={() => d.simulateDrop()} />}
+              {d.transportKind === 'mock' && connected && (
+                <Button title="Simular desconexión (dev)" kind="ghost" onPress={() => d.simulateDrop()} />
+              )}
             </>
           )}
         </>

@@ -98,7 +98,10 @@ export async function smartWakeTask(windowEnd: number): Promise<void> {
   } catch (e) {
     console.warn('[SmartWake]', e);
   } finally {
-    await useAlarms.getState().applySchedules().catch(() => undefined); // next night
+    await useAlarms
+      .getState()
+      .applySchedules()
+      .catch(() => undefined); // next night
     NovaBackground.smartWakeDone();
   }
 }

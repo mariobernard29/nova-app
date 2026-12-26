@@ -160,7 +160,7 @@ export default function DataScreen() {
                   {weekday(night.nightOf)} · {time(night.startTs)} – {time(night.endTs)} · eficiencia{' '}
                   {Math.round(night.efficiency * 100)} %
                 </Text>
-                <SleepStagesBar segments={night.segments} />
+                <SleepStagesBar segments={night.segments} startTs={night.startTs} endTs={night.endTs} />
                 <StageLegend byStage={night.byStage} asleepMin={night.asleepMin} />
               </>
             ) : (

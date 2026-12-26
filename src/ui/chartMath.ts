@@ -63,6 +63,31 @@ export function niceTicks(lo: number, hi: number, count = 3, steps?: number[]): 
   return out;
 }
 
+/** Ticks from zero up to the first round value that covers `max`, so the tallest bar always fits under the top line. */
+export function zeroTicks(max: number, count = 3, steps?: number[]): number[] {
+  const top = max > 0 ? max : 1;
+  const pow = 10 ** Math.floor(Math.log10(top / count));
+  const options = steps ?? [1, 2, 5, 10, 20].map((k) => k * pow);
+  const step = options.find((s) => Math.ceil(top / s - 1e-9) <= count) ?? options.at(-1)!;
+  const n = Math.ceil(top / step - 1e-9);
+  return Array.from({ length: n + 1 }, (_, i) => Math.round(i * step * 1e6) / 1e6);
+}
+
+/** Averages readings into fixed time slots: calmer line for small previews. Empty slots stay empty. */
+export function bucketMean(points: Pt[], size: number): Pt[] {
+  const out: { key: number; x: number; y: number; n: number }[] = [];
+  for (const p of points) {
+    const key = Math.floor(p.x / size);
+    const b = out.at(-1);
+    if (b?.key === key) {
+      b.x += p.x;
+      b.y += p.y;
+      b.n++;
+    } else out.push({ key, x: p.x, y: p.y, n: 1 });
+  }
+  return out.map((b) => ({ x: b.x / b.n, y: b.y / b.n }));
+}
+
 /** Index of the point whose x is closest to `x`. */
 export function nearest(points: { x: number }[], x: number): number {
   let best = 0;

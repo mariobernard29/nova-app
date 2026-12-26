@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text as RNText,
@@ -20,6 +19,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { color, font, radius, space, type, type TypeVariant } from '@/theme/tokens';
 
 import { Glass, glass } from './glass';
+import { Touchable } from './Touchable';
 import { useSvgId } from './useGrow';
 
 export const haptic = {
@@ -154,26 +154,23 @@ export function Button({
   const bg = { primary: color.text.primary, secondary: glass.fillStrong, ghost: 'transparent', danger: 'transparent' }[kind];
   const fg = kind === 'danger' ? color.state.danger : kind === 'primary' ? color.text.inverse : color.text.primary;
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       disabled={disabled || loading}
       onPress={() => {
         haptic.light();
         onPress();
       }}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
-        kind === 'secondary' && { borderColor: glass.rim, borderWidth: StyleSheet.hairlineWidth },
-      ]}>
+      style={[styles.button, { backgroundColor: bg }]}>
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text variant="title" style={{ color: fg, fontSize: 16 }}>
+        <Text variant="title" style={{ color: fg, opacity: disabled ? 0.45 : 1 }}>
           {title}
         </Text>
       )}
-    </Pressable>
+    </Touchable>
   );
 }
 
@@ -188,9 +185,9 @@ export function Pill({ children }: { children: ReactNode }) {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: space[5], gap: space[4], paddingBottom: space[14] },
+  content: { padding: space[5], gap: space[5], paddingBottom: space[14] },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 28 },
-  button: { height: 54, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[6] },
+  button: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[6] },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

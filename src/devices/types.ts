@@ -4,7 +4,17 @@
  */
 import type { BleTransport, ScanResult, Unsubscribe } from '@/ble/types';
 import type { LocalDate } from '@/lib/dates';
-import type { ActivityRecord, BandAlarm, Battery, Capabilities, DeviceEvent, HrDay, SleepDay, Spo2Day, TemperatureDay } from '@/protocol';
+import type {
+  ActivityRecord,
+  BandAlarm,
+  Battery,
+  Capabilities,
+  DeviceEvent,
+  HrDay,
+  SleepDay,
+  Spo2Day,
+  TemperatureDay,
+} from '@/protocol';
 
 export type DeviceModel = 'yawell-y25';
 

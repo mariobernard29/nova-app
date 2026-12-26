@@ -27,6 +27,7 @@ import { Icon, type IconName } from '@/ui/icons';
 import { Button, Card, haptic, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
 import { HeartArt, ParticleOrb, StressGauge } from '@/ui/visuals';
+import { Touchable } from '@/ui/Touchable';
 import { Wordmark } from '@/ui/Wordmark';
 
 /** Deep enough for white text on both themes. */
@@ -100,8 +101,8 @@ function FoodActivity({ date }: { date: string }) {
 function Eyebrow({ children, right }: { children: string; right?: React.ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
-        {children.toUpperCase()}
+      <Text variant="overline" tone="secondary" accessibilityRole="header">
+        {children}
       </Text>
       {right}
     </View>
@@ -140,8 +141,8 @@ function DashRow({
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
       ]}>
       <Icon name={icon} size={20} tint={tint} />
-      <Text variant="caption" style={{ flex: 1, fontWeight: '700', letterSpacing: 1.2, color: color.text.secondary }}>
-        {label.toUpperCase()}
+      <Text variant="label" style={{ flex: 1 }}>
+        {label}
       </Text>
       <View style={{ alignItems: 'flex-end' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -170,29 +171,26 @@ function DashRow({
 
 function HeartButton({ icon, title, solid, onPress }: { icon: IconName; title: string; solid?: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="button"
       onPress={() => {
         haptic.light();
         onPress();
       }}
-      style={({ pressed }) => [
-        s.heartBtn,
-        { backgroundColor: solid ? HEART_SOLID : glass.fillStrong, opacity: pressed ? 0.75 : 1 },
-      ]}>
+      style={[s.heartBtn, { backgroundColor: solid ? HEART_SOLID : glass.fillStrong }]}>
       <Icon name={icon} size={18} tint={solid ? '#FFFFFF' : color.accent.heart} />
       <Text variant="label" style={{ fontWeight: '700', color: solid ? '#FFFFFF' : color.text.primary }}>
         {title}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 }
 
 const VITAL_META: Record<'rhr' | 'hrv' | 'spo2' | 'temp', { short: string; icon: IconName; tint: () => string }> = {
-  rhr: { short: 'FC REP', icon: 'heart', tint: () => color.accent.heart },
+  rhr: { short: 'FC reposo', icon: 'heart', tint: () => color.accent.heart },
   hrv: { short: 'VFC', icon: 'pulse', tint: () => color.accent.recovery },
   spo2: { short: 'SpO₂', icon: 'drop', tint: () => color.accent.steps },
-  temp: { short: 'TEMP', icon: 'sun', tint: () => color.accent.strain },
+  temp: { short: 'Temp.', icon: 'sun', tint: () => color.accent.strain },
 };
 
 /** Health monitor: each vital with a check when it sits inside your personal range. */
@@ -200,7 +198,8 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
   const counted = vitals.filter((v) => v.status !== 'no_data' && v.status !== 'calibrating');
   const within = counted.filter((v) => v.status === 'within').length;
   return (
-    <Pressable
+    <Touchable
+      scaleTo={0.985}
       accessibilityRole="button"
       accessibilityLabel={`Monitor de salud: ${within} de ${counted.length} en rango`}
       onPress={() => router.push('/health')}>
@@ -213,9 +212,7 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
             const tint = ok ? color.state.success : off ? color.state.warning : color.text.tertiary;
             return (
               <View key={v.key} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
-                <Text
-                  variant="caption"
-                  style={{ fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 }}>
+                <Text variant="caption" tone="secondary">
                   {VITAL_META[v.key].short}
                 </Text>
                 <Icon name={VITAL_META[v.key].icon} size={22} tint={VITAL_META[v.key].tint()} />
@@ -239,7 +236,7 @@ function HealthMonitor({ vitals }: { vitals: Vital[] }) {
           </Text>
         </View>
       </Glass>
-    </Pressable>
+    </Touchable>
   );
 }
 
@@ -393,33 +390,28 @@ export default function TodayScreen() {
               const m = RING_METRICS[key];
               const { value, max } = m.read(ringInput);
               return (
-                <Pressable key={key} accessibilityRole="button" onPress={() => router.push(m.route)} style={s.ringCell}>
+                <Touchable key={key} accessibilityRole="button" onPress={() => router.push(m.route)} style={s.ringCell}>
                   <ScoreRing value={value} max={max} size="trio" label={m.label} tint={m.tint(ringInput)} format={m.format} />
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{ fontWeight: '700', letterSpacing: 1.2, color: color.text.secondary }}>
-                    {m.label.toUpperCase()}
+                  <Text variant="caption" numberOfLines={1} tone="secondary" style={{ fontWeight: '600' }}>
+                    {m.label}
                   </Text>
-                </Pressable>
+                </Touchable>
               );
             })}
           </View>
 
           {/* Day in review */}
-          <Pressable
+          <Touchable
             accessibilityRole="button"
+            scaleTo={0.985}
             onPress={() => router.push('/data')}
-            style={({ pressed }) => [
-              s.review,
-              { backgroundColor: color.surface[2], borderColor: glass.rim, opacity: pressed ? 0.7 : 1 },
-            ]}>
+            style={[s.review, { backgroundColor: color.surface[1], borderColor: glass.rimSoft }]}>
             <Icon name="trends" size={20} tint={color.icon} />
             <Text variant="title" style={{ flex: 1 }}>
               Tu día en resumen
             </Text>
             <Icon name="chevron" size={18} tint={color.text.secondary} />
-          </Pressable>
+          </Touchable>
 
           {/* Today's activities */}
           <Glass padding={16} style={{ gap: space[3] }}>
@@ -469,14 +461,18 @@ export default function TodayScreen() {
 
           {/* Stress */}
           {data?.stressNow != null && (
-            <Glass padding={18} style={{ alignItems: 'center', gap: space[2] }}>
-              <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.6, color: color.text.primary }}>
-                MONITOR DE ESTRÉS
-              </Text>
-              <StressGauge value={data.stressNow} />
-              <Text variant="caption" tone="tertiary">
-                Promedio de hoy {data.stressAvg}
-              </Text>
+            <Glass padding={18} style={{ gap: space[3] }}>
+              <Eyebrow
+                right={
+                  <Text variant="caption" tone="tertiary">
+                    Promedio de hoy {data.stressAvg}
+                  </Text>
+                }>
+                Estrés
+              </Eyebrow>
+              <View style={{ alignItems: 'center' }}>
+                <StressGauge value={data.stressNow} />
+              </View>
             </Glass>
           )}
 
@@ -589,13 +585,13 @@ const s = StyleSheet.create({
     gap: space[3],
     paddingHorizontal: space[4],
     height: 56,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
   },
   heartBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 14,
+    borderRadius: 23,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

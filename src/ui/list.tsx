@@ -56,7 +56,7 @@ export function SettingRow({
       }}
       style={({ pressed }) => [
         s.row,
-        { opacity: pressed ? 0.6 : 1 },
+        { backgroundColor: pressed ? color.surface[2] : 'transparent' },
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
       ]}>
       {icon && <Icon name={icon} size={20} tint={tint ?? color.text.primary} />}
@@ -81,7 +81,17 @@ export function SettingRow({
   );
 }
 
-export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+export function Toggle({
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <Switch
       value={value}

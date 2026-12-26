@@ -5,8 +5,8 @@
  */
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { color, space } from '@/theme/tokens';
@@ -14,6 +14,7 @@ import { color, space } from '@/theme/tokens';
 import { glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { haptic, Text } from './primitives';
+import { Touchable } from './Touchable';
 import { useSvgId, useWidth } from './useGrow';
 
 const HEIGHT = 60;
@@ -45,14 +46,13 @@ export function GoalBar({
 }) {
   const [w, onLayout] = useWidth(0);
   const id = useSvgId('goal');
-  const reduced = useReducedMotion();
   const f = Number.isFinite(fraction) ? Math.max(0, fraction) : 0;
   const shown = Math.min(1, f);
   const p = useSharedValue(0);
 
   useEffect(() => {
-    p.value = reduced ? shown : withTiming(shown, { duration: 900, easing: Easing.out(Easing.cubic) });
-  }, [p, shown, reduced]);
+    p.value = withSpring(shown, { duration: 650, dampingRatio: 1 });
+  }, [p, shown]);
 
   const clip = useAnimatedStyle(() => ({ width: p.value * w }));
 
@@ -63,20 +63,20 @@ export function GoalBar({
         {value}
       </Text>
       <View style={{ flex: 1 }}>
-        <Text variant="caption" numberOfLines={1} style={{ color: main, fontWeight: '700' }}>
+        <Text variant="caption" numberOfLines={1} style={{ color: main, fontWeight: '600' }}>
           {label}
         </Text>
         {detail ? (
-          <Text variant="caption" numberOfLines={1} style={{ color: soft, fontSize: 11 }}>
+          <Text variant="caption" numberOfLines={1} style={{ color: soft }}>
             {detail}
           </Text>
         ) : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text variant="caption" style={{ color: main, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+        <Text variant="caption" style={{ color: main, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
           {Math.floor(f * 100)} %
         </Text>
-        <Text variant="caption" style={{ color: soft, fontSize: 11, fontVariant: ['tabular-nums'] }}>
+        <Text variant="caption" style={{ color: soft, fontVariant: ['tabular-nums'] }}>
           {goal}
         </Text>
       </View>
@@ -84,7 +84,8 @@ export function GoalBar({
   );
 
   return (
-    <Pressable
+    <Touchable
+      scaleTo={0.985}
       accessibilityRole={onPress ? 'button' : 'progressbar'}
       accessibilityLabel={a11y}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100) }}
@@ -94,7 +95,7 @@ export function GoalBar({
         haptic.light();
         onPress?.();
       }}
-      style={({ pressed }) => [s.track, { backgroundColor: glass.track, opacity: pressed ? 0.8 : 1 }]}>
+      style={[s.track, { backgroundColor: glass.track }]}>
       {w > 0 && (
         <>
           {content(color.text.primary, color.text.secondary)}
@@ -117,7 +118,7 @@ export function GoalBar({
           </Animated.View>
         </>
       )}
-    </Pressable>
+    </Touchable>
   );
 }
 
@@ -133,5 +134,5 @@ const s = StyleSheet.create({
     borderBottomRightRadius: 8,
   },
   content: { height: HEIGHT, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: 14 },
-  value: { fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'], marginRight: 2 },
+  value: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], marginRight: 2 },
 });

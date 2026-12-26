@@ -73,6 +73,7 @@ export default function RecoveryScreen() {
           <WeeklyBars
             data={data.week.map((d) => ({ label: d.label, detail: d.detail, value: d.row?.recovery ?? null }))}
             max={100}
+            tickSteps={[50]}
             tint={color.accent.recovery}
             format={(x) => `${x}%`}
           />

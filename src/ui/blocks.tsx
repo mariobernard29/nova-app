@@ -1,28 +1,35 @@
 /** Composite UI blocks shared by the main screens (docs/PLAN.md §4.2). */
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { color, radius, space } from '@/theme/tokens';
 
 import { Glass, glass } from './glass';
 import { Icon, type IconName } from './icons';
+import { SPRING_MOVE } from './motion';
 import { haptic, Text } from './primitives';
+import { Touchable } from './Touchable';
+
+/** Space between the segmented control's edge and its thumb. */
+const PAD = 4;
 
 export function ScreenHeader({ title, back = true, right }: { title?: string; back?: boolean; right?: ReactNode }) {
   return (
     <View style={s.header}>
       {back ? (
-        <Pressable
+        <Touchable
           accessibilityRole="button"
           accessibilityLabel="Volver"
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          scaleTo={0.92}
           style={s.headerBtn}>
-          <View style={[s.circleBtn, { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
+          <View style={[s.circleBtn, { backgroundColor: glass.fillStrong }]}>
             <Icon name="back" size={20} tint={color.text.primary} />
           </View>
-        </Pressable>
+        </Touchable>
       ) : (
         <View style={s.headerBtn} />
       )}
@@ -57,7 +64,9 @@ export function MetricRow({
   onPress?: () => void;
 }) {
   return (
-    <Pressable
+    <Touchable
+      scaleTo={0.985}
+      disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${title}: ${value}${subtitle ? `, ${subtitle}` : ''}`}
       onPress={
@@ -66,8 +75,7 @@ export function MetricRow({
           haptic.light();
           onPress();
         })
-      }
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      }>
       <Glass radius={24} padding={14} style={s.row}>
         <View style={[s.rowIcon, { backgroundColor: glass.fill }]}>
           <Icon name={icon} size={19} tint={accent ?? color.text.primary} />
@@ -89,7 +97,7 @@ export function MetricRow({
         ) : null}
         {onPress && <Icon name="chevron" size={16} tint={color.text.tertiary} />}
       </Glass>
-    </Pressable>
+    </Touchable>
   );
 }
 
@@ -110,7 +118,7 @@ export function StatTile({
         <Text variant="overline" tone="secondary">
           {label}
         </Text>
-        <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
+        <Text variant="h2">
           {value ?? '–'}
           {value !== null && unit ? (
             <Text variant="label" tone="secondary">
@@ -142,8 +150,26 @@ export function SegmentedTabs<T extends string>({
   value: T;
   onChange: (k: T) => void;
 }) {
+  const [w, setW] = useState(0);
+  const index = Math.max(
+    0,
+    options.findIndex((o) => o.key === value),
+  );
+  const slot = (w - PAD * 2) / options.length;
+  const x = useSharedValue(-1);
+  useEffect(() => {
+    if (w === 0) return;
+    // First layout: appear in place. Afterwards the thumb travels from wherever it is right now.
+    x.value = x.value < 0 ? index * slot : withSpring(index * slot, SPRING_MOVE);
+  }, [x, w, index, slot]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: Math.max(0, x.value) }] }));
+
   return (
-    <View style={[s.segmented, { backgroundColor: glass.fill, borderColor: glass.rimSoft }]} accessibilityRole="tablist">
+    <View
+      style={[s.segmented, { backgroundColor: glass.fill }]}
+      accessibilityRole="tablist"
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && <Animated.View pointerEvents="none" style={[s.thumb, { width: slot, backgroundColor: glass.thumb }, thumb]} />}
       {options.map((o) => {
         const active = o.key === value;
         return (
@@ -155,8 +181,8 @@ export function SegmentedTabs<T extends string>({
               if (!active) haptic.selection();
               onChange(o.key);
             }}
-            style={[s.segment, active && { backgroundColor: glass.fillStrong, borderColor: glass.rim }]}>
-            <Text variant="label" tone={active ? 'primary' : 'secondary'}>
+            style={s.segment}>
+            <Text variant="label" tone={active ? 'primary' : 'secondary'} style={{ fontWeight: active ? '600' : '500' }}>
               {o.label}
             </Text>
           </Pressable>
@@ -184,25 +210,12 @@ const s = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   rowIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   tile: { flexBasis: '47%', flexGrow: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
-  segmented: {
-    flexDirection: 'row',
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  segment: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: space[2],
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
-  },
+  segmented: { flexDirection: 'row', borderRadius: radius.pill, padding: PAD },
+  thumb: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radius.pill },
+  segment: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
 });

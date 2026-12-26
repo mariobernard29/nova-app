@@ -17,7 +17,12 @@ export function initNotifications(): Promise<void> {
   if (!supported) return Promise.resolve();
   ready ??= (async () => {
     Notifications.setNotificationHandler({
-      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
     });
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL.device, {
@@ -55,12 +60,17 @@ export async function requestNotifications(): Promise<boolean> {
 export async function notifyNow(title: string, body: string, channel: string = CHANNEL.device): Promise<void> {
   if (!supported || !(await notificationsAllowed())) return;
   await initNotifications();
-  await Notifications.scheduleNotificationAsync({ content: { title, body, sound: true }, trigger: Platform.OS === 'android' ? { channelId: channel } : null });
+  await Notifications.scheduleNotificationAsync({
+    content: { title, body, sound: true },
+    trigger: Platform.OS === 'android' ? { channelId: channel } : null,
+  });
 }
 
 async function cancelPrefix(prefix: string) {
   const all = await Notifications.getAllScheduledNotificationsAsync();
-  await Promise.all(all.filter((n) => n.identifier.startsWith(prefix)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+  await Promise.all(
+    all.filter((n) => n.identifier.startsWith(prefix)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
 }
 
 /** Replaces the weekly bedtime reminders. `weekday` is 0 = Monday … 6 = Sunday. */

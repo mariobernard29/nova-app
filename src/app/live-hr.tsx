@@ -112,11 +112,10 @@ export default function LiveHrScreen() {
               <Text
                 variant="caption"
                 style={{
-                  fontWeight: '700',
-                  letterSpacing: 1.8,
+                  fontWeight: '600',
                   color: live.phase === 'live' ? color.text.primary : color.text.secondary,
                 }}>
-                {live.phase === 'live' ? 'EN VIVO' : phaseLabel(live.phase, live.status).toUpperCase()}
+                {live.phase === 'live' ? 'En vivo' : phaseLabel(live.phase, live.status)}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
                 <HeartPulse bpm={live.phase === 'live' ? live.bpm : null} size={28} />

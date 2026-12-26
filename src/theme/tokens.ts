@@ -56,6 +56,8 @@ const glassDark = {
   rim: 'rgba(255,255,255,0.13)',
   rimSoft: 'rgba(255,255,255,0.08)',
   track: 'rgba(255,255,255,0.11)',
+  /** Selected segment of a control. */
+  thumb: 'rgba(255,255,255,0.18)',
 };
 const glassLight: typeof glassDark = {
   fill: 'rgba(18,21,27,0.045)',
@@ -63,6 +65,7 @@ const glassLight: typeof glassDark = {
   rim: 'rgba(18,21,27,0.09)',
   rimSoft: 'rgba(18,21,27,0.06)',
   track: 'rgba(18,21,27,0.09)',
+  thumb: '#FFFFFF',
 };
 
 export type Scheme = 'dark' | 'light';
@@ -131,16 +134,17 @@ export const font = {
   >,
 } as const;
 
+/** Tracking tightens as text grows and opens slightly at the smallest size; line height does the opposite. */
 export const type = {
   display: { fontSize: 72, lineHeight: 78, fontWeight: '600', letterSpacing: -2.5 },
   h1: { fontSize: 34, lineHeight: 40, fontWeight: '600', letterSpacing: -0.9 },
   h2: { fontSize: 24, lineHeight: 30, fontWeight: '600', letterSpacing: -0.4 },
   title: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  body: { fontSize: 16, lineHeight: 23, fontWeight: '400', letterSpacing: -0.1 },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400', letterSpacing: 0.1 },
-  /** Section eyebrow: quiet sentence case (the all-caps tracked label read as template-y). */
-  overline: { fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0 },
+  /** Card and section titles, in sentence case. */
+  overline: { fontSize: 14, lineHeight: 19, fontWeight: '600', letterSpacing: -0.1 },
 } as const;
 
 export type TypeVariant = keyof typeof type;

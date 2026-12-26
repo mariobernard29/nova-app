@@ -117,7 +117,9 @@ export default function SleepPlannerScreen() {
               setEditWake((v) => !v);
             }}
             style={{ flex: 1, alignItems: 'flex-end' }}>
-            <Text style={[s.bigTime, { textDecorationLine: 'underline', textDecorationColor: color.text.tertiary }]}>{fmtClock(plan.wake)}</Text>
+            <Text style={[s.bigTime, { textDecorationLine: 'underline', textDecorationColor: color.text.tertiary }]}>
+              {fmtClock(plan.wake)}
+            </Text>
             <Text variant="caption" numberOfLines={1} style={[s.cap, { textAlign: 'right' }]}>
               {plan.windowMin ? 'DESPIERTA A MÁS TARDAR' : 'DESPIERTA'}
             </Text>
@@ -164,7 +166,8 @@ export default function SleepPlannerScreen() {
           </Text>
           {plan.windowMin > 0 && Platform.OS === 'ios' && (
             <Text variant="caption" tone="tertiary">
-              En iPhone, el sistema no deja que la app vigile tu sueño en segundo plano: tu pulsera vibrará a las {fmtClock(plan.wake)}.
+              En iPhone, el sistema no deja que la app vigile tu sueño en segundo plano: tu pulsera vibrará a las{' '}
+              {fmtClock(plan.wake)}.
             </Text>
           )}
         </View>
@@ -196,7 +199,13 @@ export default function SleepPlannerScreen() {
           icon="bell"
           title="Recordarme la hora de dormir"
           subtitle={`A las ${fmtClock(fromMinutes(toMinutes(bed) - REMINDER_LEAD_MIN))}, ${REMINDER_LEAD_MIN} min antes`}
-          right={<Toggle value={plan.bedtimeReminder} onChange={(bedtimeReminder) => set({ bedtimeReminder })} label="Recordatorio de hora de dormir" />}
+          right={
+            <Toggle
+              value={plan.bedtimeReminder}
+              onChange={(bedtimeReminder) => set({ bedtimeReminder })}
+              label="Recordatorio de hora de dormir"
+            />
+          }
         />
         <SettingRow icon="moon" title="Meta de sueño" value={fmtDuration(goal)} onPress={() => router.push('/profile')} last />
       </Section>
@@ -226,7 +235,7 @@ export default function SleepPlannerScreen() {
 const s = themed(() =>
   StyleSheet.create({
     bigTime: { fontSize: 34, lineHeight: 40, fontWeight: '700', color: color.text.primary, fontVariant: ['tabular-nums'] },
-    cap: { fontWeight: '700', letterSpacing: 1, color: color.text.secondary, fontSize: 10 },
+    cap: { fontWeight: '500', color: color.text.secondary, fontSize: 12 },
     end: {
       position: 'absolute',
       top: 12,

@@ -191,7 +191,13 @@ export const useAlarms = create<AlarmState>((set, get) => {
       if (!session) return false;
       // Next whole minute at least 60 s away, on every weekday (rules out a weekday-bit mismatch).
       const at = new Date(Math.ceil((Date.now() + 60_000) / 60_000) * 60_000);
-      const test = { enabled: true, hour: at.getHours(), minute: at.getMinutes(), days: [0, 1, 2, 3, 4, 5, 6], label: TEST_LABEL };
+      const test = {
+        enabled: true,
+        hour: at.getHours(),
+        minute: at.getMinutes(),
+        days: [0, 1, 2, 3, 4, 5, 6],
+        label: TEST_LABEL,
+      };
       set({ testing: true, testAt: at.getTime(), testReport: null });
       try {
         await session.setAlarms(bandList([test]));
@@ -213,7 +219,13 @@ export const useAlarms = create<AlarmState>((set, get) => {
       set({ testReport: report });
       console.log('[alarms] test', fmtClock(test), report);
       // Restore the real list once the test alarm has had time to ring.
-      setTimeout(() => void get().syncBand().finally(() => set({ testing: false })), at.getTime() - Date.now() + 90_000);
+      setTimeout(
+        () =>
+          void get()
+            .syncBand()
+            .finally(() => set({ testing: false })),
+        at.getTime() - Date.now() + 90_000,
+      );
       return true;
     },
 

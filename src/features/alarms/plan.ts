@@ -76,8 +76,18 @@ export function daysLabel(days: number[]): string {
  * that rings even if the phone is off). `skipPlanToday` removes today's planner alarm once the smart
  * wake-up already woke the user (it comes back tomorrow, on the next sync).
  */
-export function bandAlarmsFor(alarms: UserAlarm[], plan: SleepPlan, opts: { today: number; skipPlanToday: boolean }): BandAlarm[] {
-  const out: BandAlarm[] = alarms.map((a) => ({ enabled: a.enabled, hour: a.hour, minute: a.minute, days: a.days, label: a.label }));
+export function bandAlarmsFor(
+  alarms: UserAlarm[],
+  plan: SleepPlan,
+  opts: { today: number; skipPlanToday: boolean },
+): BandAlarm[] {
+  const out: BandAlarm[] = alarms.map((a) => ({
+    enabled: a.enabled,
+    hour: a.hour,
+    minute: a.minute,
+    days: a.days,
+    label: a.label,
+  }));
   if (plan.enabled && plan.bandAlarm) {
     const days = opts.skipPlanToday ? plan.days.filter((d) => d !== opts.today) : plan.days;
     if (days.length > 0) out.push({ enabled: true, hour: plan.wake.hour, minute: plan.wake.minute, days, label: 'NOVA' });

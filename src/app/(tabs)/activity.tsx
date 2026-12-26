@@ -22,11 +22,11 @@ export default function ActivityScreen() {
     const b = toSec(localTimeMs(addDays(today, 1)));
     const hours = repo.activityBetween(a, b);
     const totals = repo.activityTotals(a, b);
-    const blocks = Array.from({ length: 6 }, (_, k) => {
-      const steps = hours.filter((h) => Math.floor((h.ts - a) / 3600 / 4) === k).reduce((s, h) => s + h.steps, 0);
-      return { label: `${k * 4}h`, detail: `de ${k * 4} a ${k * 4 + 4} h`, value: steps || null };
+    const byHour = Array.from({ length: 24 }, (_, k) => {
+      const steps = hours.filter((h) => Math.floor((h.ts - a) / 3600) === k).reduce((s, h) => s + h.steps, 0);
+      return { label: k % 6 === 0 ? `${k} h` : '', detail: `de ${k} a ${k + 1} h`, value: steps || null };
     });
-    return { totals, blocks };
+    return { totals, byHour };
   });
   const steps = useTodaySteps(data?.totals.steps);
 
@@ -66,15 +66,9 @@ export default function ActivityScreen() {
       {data && (
         <Card>
           <Text variant="overline" tone="secondary">
-            Pasos por bloque de 4 h
+            Pasos por hora
           </Text>
-          <WeeklyBars
-            data={data.blocks}
-            max={Math.max(2000, ...data.blocks.map((b) => b.value ?? 0))}
-            tint={color.accent.steps}
-            showAverage={false}
-            format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))}
-          />
+          <WeeklyBars data={data.byHour} tint={color.accent.steps} showAverage={false} format={(v) => v.toLocaleString('es')} />
         </Card>
       )}
       <View style={{ gap: space[3] }}>

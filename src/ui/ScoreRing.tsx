@@ -1,15 +1,14 @@
 /**
- * 270° score ring: a vivid gradient arc with a soft glow and a bright tip, opening at the bottom.
- * Animates from 0 with a count-up (900 ms, ease-out); respects Reduce Motion.
+ * 270° score ring: one solid arc on a lighter track of its own color, opening at the bottom.
+ * Counts up from the value on screen (0 the first time); respects Reduce Motion.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-import { color, ramp } from '@/theme/tokens';
+import { color } from '@/theme/tokens';
 
 import { Text } from './primitives';
-import { useSvgId } from './useGrow';
 
 const SWEEP = 270;
 const START = 135; // degrees, clockwise from +x: opening at the bottom
@@ -25,9 +24,9 @@ function arc(cx: number, cy: number, r: number, from: number, to: number) {
 }
 
 const SIZES = {
-  lg: { d: 220, stroke: 18, value: 60 },
-  md: { d: 184, stroke: 16, value: 46 },
-  trio: { d: 104, stroke: 10, value: 26 },
+  lg: { d: 220, stroke: 16, value: 60 },
+  md: { d: 184, stroke: 14, value: 50 },
+  trio: { d: 96, stroke: 9, value: 25 },
   sm: { d: 64, stroke: 7, value: 18 },
 } as const;
 
@@ -53,7 +52,8 @@ export function ScoreRing({
 }) {
   const { d, stroke, value: valueSize } = SIZES[size];
   const [shown, setShown] = useState(0);
-  const id = useSvgId('ring');
+  /** What is on screen now, so a new value continues from here instead of restarting at 0. */
+  const live = useRef(0);
 
   useEffect(() => {
     if (value === null) return;
@@ -61,11 +61,16 @@ export function ScoreRing({
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (cancelled) return;
-      if (reduce) return setShown(value);
+      const show = (v: number) => {
+        live.current = v;
+        setShown(v);
+      };
+      if (reduce) return show(value);
+      const from = live.current;
       const t0 = Date.now();
       const tick = () => {
         const t = Math.min(1, (Date.now() - t0) / 900);
-        setShown(value * (1 - (1 - t) ** 3));
+        show(from + (value - from) * (1 - (1 - t) ** 3));
         if (t < 1) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
@@ -77,12 +82,10 @@ export function ScoreRing({
   }, [value]);
 
   const c = d / 2;
-  const glow = stroke * 0.45;
-  const r = c - stroke / 2 - glow / 2;
+  const r = c - stroke / 2;
   const fraction = value === null ? 0 : Math.max(0, Math.min(1, shown / max));
-  const [from, to] = ramp(tint ?? color.icon);
+  const arcTint = tint ?? color.icon;
   const end = START + Math.max(1, fraction * SWEEP);
-  const [tipX, tipY] = polar(c, c, r, end);
   const inside = size === 'lg' || size === 'md';
 
   return (
@@ -94,31 +97,14 @@ export function ScoreRing({
       <Svg width={d} height={d} style={{ position: 'absolute' }}>
         <Path
           d={arc(c, c, r, START, START + SWEEP)}
-          stroke={from}
-          strokeOpacity={0.2}
+          stroke={arcTint}
+          strokeOpacity={0.18}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
         />
         {fraction > 0.004 && (
-          <>
-            <Defs>
-              <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={d} x2={d} y2={0}>
-                <Stop offset="0.1" stopColor={from} />
-                <Stop offset="0.9" stopColor={to} />
-              </LinearGradient>
-            </Defs>
-            <Path
-              d={arc(c, c, r, START, end)}
-              stroke={from}
-              strokeOpacity={0.22}
-              strokeWidth={stroke + glow}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <Path d={arc(c, c, r, START, end)} stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" fill="none" />
-            <Circle cx={tipX} cy={tipY} r={stroke * 0.22} fill="#FFFFFF" opacity={0.9} />
-          </>
+          <Path d={arc(c, c, r, START, end)} stroke={arcTint} strokeWidth={stroke} strokeLinecap="round" fill="none" />
         )}
       </Svg>
       {value === null ? (
@@ -126,7 +112,14 @@ export function ScoreRing({
           ··
         </Text>
       ) : (
-        <Text variant="display" style={{ fontSize: valueSize, lineHeight: valueSize * 1.1, fontVariant: ['tabular-nums'] }}>
+        <Text
+          variant="display"
+          style={{
+            fontSize: valueSize,
+            lineHeight: valueSize * 1.1,
+            letterSpacing: -valueSize * 0.03,
+            fontVariant: ['tabular-nums'],
+          }}>
           {format(shown)}
         </Text>
       )}

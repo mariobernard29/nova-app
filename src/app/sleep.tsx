@@ -43,8 +43,8 @@ function PlannerCard() {
       <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
         <Icon name="bed" size={24} tint={color.accent.sleep} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
-            PLANIFICADOR DE SUEÑO
+          <Text variant="overline" tone="secondary">
+            Planificador de sueño
           </Text>
           <Text variant="title">{plan.enabled ? `Acuéstate a las ${fmtClock(bed)}` : 'Planea tu noche'}</Text>
           <Text variant="caption" tone="tertiary">
@@ -105,7 +105,7 @@ export default function SleepScreen() {
               Duración
             </Text>
             <Text variant="h1">{fmtDuration(night.asleepMin)}</Text>
-            <SleepStagesBar segments={night.segments} />
+            <SleepStagesBar segments={night.segments} startTs={night.startTs} endTs={night.endTs} />
             <StageLegend byStage={night.byStage} asleepMin={night.asleepMin} />
           </Card>
           <TileGrid>
@@ -141,9 +141,10 @@ export default function SleepScreen() {
           </Text>
           <WeeklyBars
             data={data.week.map((d) => ({ label: d.label, detail: d.detail, value: d.row?.sleep_min ?? null }))}
-            max={Math.max(600, ...data.week.map((d) => d.row?.sleep_min ?? 0))}
             tint={color.accent.sleep}
             format={(v) => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`}
+            formatTick={(v) => `${v / 60} h`}
+            tickSteps={[60, 120, 180, 240]}
           />
         </Card>
       )}

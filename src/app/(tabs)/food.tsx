@@ -15,7 +15,7 @@ import { Glass, glass } from '@/ui/glass';
 import { Icon } from '@/ui/icons';
 import { Card, haptic, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
-import { HatchBar } from '@/ui/visuals';
+import { MeterBar } from '@/ui/visuals';
 
 const MACROS = [
   { key: 'protein', label: 'Proteína', tint: () => color.accent.steps },
@@ -129,7 +129,7 @@ export default function FoodScreen() {
                   {Math.round(data.totals[m.key])} g{split ? ` · ${Math.round(split[m.key] * 100)} %` : ''}
                 </Text>
               </View>
-              <HatchBar fraction={split?.[m.key] ?? 0} tint={m.tint()} />
+              <MeterBar fraction={split?.[m.key] ?? 0} tint={m.tint()} />
             </View>
           ))}
         </Card>

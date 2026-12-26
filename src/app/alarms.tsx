@@ -40,7 +40,11 @@ function AlarmSheet({ alarm, onClose }: { alarm: UserAlarm | null; onClose: () =
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable
+        style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
+        onPress={onClose}
+        accessibilityLabel="Cerrar"
+      />
       <View style={s.sheet}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Pressable onPress={onClose} accessibilityRole="button" hitSlop={10}>
@@ -130,8 +134,7 @@ export default function AlarmsScreen() {
       <Glass style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
         <Icon name="vibrate" size={22} tint={color.text.primary} />
         <Text variant="label" tone="secondary" style={{ flex: 1 }}>
-          Tu Nova Band vibra a la hora de cada alarma, aunque el teléfono esté lejos o apagado. Presiona su botón para
-          apagarla.
+          Tu Nova Band vibra a la hora de cada alarma, aunque el teléfono esté lejos o apagado. Presiona su botón para apagarla.
         </Text>
       </Glass>
 
@@ -149,10 +152,19 @@ export default function AlarmsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Alarma ${fmtClock(a)}, ${daysLabel(a.days)}${a.label ? `, ${a.label}` : ''}`}
               onPress={() => setEditing(a)}
-              style={[s.alarm, i < sorted.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle }]}>
+              style={[
+                s.alarm,
+                i < sorted.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border.subtle },
+              ]}>
               <View style={{ flex: 1 }}>
                 <Text
-                  style={{ fontSize: 40, lineHeight: 46, fontWeight: '700', fontVariant: ['tabular-nums'], color: a.enabled ? color.text.primary : color.text.tertiary }}>
+                  style={{
+                    fontSize: 40,
+                    lineHeight: 46,
+                    fontWeight: '700',
+                    fontVariant: ['tabular-nums'],
+                    color: a.enabled ? color.text.primary : color.text.tertiary,
+                  }}>
                   {fmtClock(a)}
                 </Text>
                 <Text variant="caption" tone={a.enabled ? 'secondary' : 'tertiary'}>
@@ -182,7 +194,11 @@ export default function AlarmsScreen() {
 
       <View style={{ gap: space[2] }}>
         <Button
-          title={store.testing && store.testAt ? `Vibrará a las ${fmtClock({ hour: new Date(store.testAt).getHours(), minute: new Date(store.testAt).getMinutes() })}…` : 'Probar en mi pulsera'}
+          title={
+            store.testing && store.testAt
+              ? `Vibrará a las ${fmtClock({ hour: new Date(store.testAt).getHours(), minute: new Date(store.testAt).getMinutes() })}…`
+              : 'Probar en mi pulsera'
+          }
           kind="secondary"
           disabled={!connected || store.testing}
           onPress={() => void store.testBand().then(setTested)}

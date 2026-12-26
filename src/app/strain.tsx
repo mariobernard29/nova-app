@@ -13,7 +13,7 @@ import { Disclaimer, ScreenHeader, StatTile, TileGrid } from '@/ui/blocks';
 import { WeeklyBars } from '@/ui/charts';
 import { Button, Card, Screen, Text } from '@/ui/primitives';
 import { ScoreRing } from '@/ui/ScoreRing';
-import { HatchBar } from '@/ui/visuals';
+import { MeterBar } from '@/ui/visuals';
 
 const ZONES = [
   { label: 'Zona 5 (90–100%)', i: 4 },
@@ -55,8 +55,8 @@ export default function StrainScreen() {
       </View>
       {data && data.covered > 0 && (
         <Card style={{ gap: space[3] }}>
-          <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
-            TIEMPO EN ZONAS DE FC · HOY
+          <Text variant="overline" tone="secondary">
+            Tiempo en zonas de FC · hoy
           </Text>
           {[
             ...ZONES.map((z) => ({ label: z.label, min: data.zones[z.i], tint: zoneTint(z.i) })),
@@ -64,8 +64,8 @@ export default function StrainScreen() {
           ].map((z) => (
             <View key={z.label} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
-                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 0.8, flex: 1 }}>
-                  {z.label.toUpperCase()}{' '}
+                <Text variant="label" style={{ flex: 1 }}>
+                  {z.label}{' '}
                   <Text variant="caption" tone="secondary">
                     {z.min > 0 && z.min / data.covered < 0.005 ? '<1' : Math.round((z.min / data.covered) * 100)}%
                   </Text>
@@ -74,7 +74,7 @@ export default function StrainScreen() {
                   {hm(z.min)}
                 </Text>
               </View>
-              <HatchBar fraction={z.min / data.covered} tint={z.tint} />
+              <MeterBar fraction={z.min / data.covered} tint={z.tint} />
             </View>
           ))}
         </Card>
@@ -101,6 +101,8 @@ export default function StrainScreen() {
           <WeeklyBars
             data={data.week.map((d) => ({ label: d.label, detail: d.detail, value: d.row?.strain ?? null }))}
             max={21}
+            tickSteps={[7]}
+            formatTick={String}
             tint={color.accent.strain}
             format={(x) => x.toFixed(1)}
           />

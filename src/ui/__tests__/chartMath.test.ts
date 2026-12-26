@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { color, ramp, setScheme } from '@/theme/tokens';
 
-import { nearest, niceTicks, smoothPath, splitRuns } from '../chartMath';
+import { bucketMean, nearest, niceTicks, smoothPath, splitRuns, zeroTicks } from '../chartMath';
 
 describe('smoothPath', () => {
   it('handles 0, 1 and 2 points', () => {
@@ -34,6 +34,29 @@ describe('niceTicks', () => {
     expect(niceTicks(350, 530, 3, [30, 60, 120])).toEqual([360, 420, 480]);
   });
   it('survives a flat domain', () => expect(niceTicks(5, 5)).toEqual([5]));
+});
+
+describe('zeroTicks', () => {
+  it('starts at zero and covers the maximum', () => {
+    expect(zeroTicks(100, 2, [50])).toEqual([0, 50, 100]);
+    expect(zeroTicks(445, 3, [60, 120, 180])).toEqual([0, 180, 360, 540]);
+    for (const max of [3, 37, 999, 1204, 14618]) {
+      const t = zeroTicks(max);
+      expect(t[0]).toBe(0);
+      expect(t.at(-1)!).toBeGreaterThanOrEqual(max);
+      expect(t.length).toBeLessThanOrEqual(4);
+    }
+  });
+  it('survives no data', () => expect(zeroTicks(0).at(-1)!).toBeGreaterThan(0));
+});
+
+it('bucketMean averages each slot and skips empty ones', () => {
+  const pts = [0, 5, 10, 35].map((x) => ({ x, y: x }));
+  expect(bucketMean(pts, 10)).toEqual([
+    { x: 2.5, y: 2.5 },
+    { x: 10, y: 10 },
+    { x: 35, y: 35 },
+  ]);
 });
 
 it('nearest picks the closest point', () => {

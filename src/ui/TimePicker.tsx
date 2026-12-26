@@ -8,7 +8,19 @@ import { glass } from './glass';
 import { Icon } from './icons';
 import { haptic, Text } from './primitives';
 
-function Stepper({ value, onChange, max, step, label }: { value: number; onChange: (v: number) => void; max: number; step: number; label: string }) {
+function Stepper({
+  value,
+  onChange,
+  max,
+  step,
+  label,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  max: number;
+  step: number;
+  label: string;
+}) {
   const bump = (d: number) => {
     haptic.selection();
     onChange((((value + d * step) % max) + max) % max);
@@ -33,7 +45,11 @@ function Stepper({ value, onChange, max, step, label }: { value: number; onChang
     </Pressable>
   );
   return (
-    <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`${label}: ${value}`} accessibilityRole="adjustable"
+    <View
+      style={{ alignItems: 'center' }}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      accessibilityRole="adjustable"
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => bump(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
       {btn(1)}
@@ -45,7 +61,15 @@ function Stepper({ value, onChange, max, step, label }: { value: number; onChang
   );
 }
 
-export function TimePicker({ value, onChange, minuteStep = 5 }: { value: Clock; onChange: (c: Clock) => void; minuteStep?: number }) {
+export function TimePicker({
+  value,
+  onChange,
+  minuteStep = 5,
+}: {
+  value: Clock;
+  onChange: (c: Clock) => void;
+  minuteStep?: number;
+}) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] }}>
       <Stepper label="horas" value={value.hour} max={24} step={1} onChange={(hour) => onChange({ ...value, hour })} />

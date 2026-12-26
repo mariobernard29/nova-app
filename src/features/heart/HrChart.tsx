@@ -40,7 +40,10 @@ export function HrChart({
       height={height}
       formatY={(v) => `${Math.round(v)} lpm`}
       formatX={(t) => (now - t < 2000 ? 'ahora' : `hace ${Math.round((now - t) / 1000)} s`)}
-      xLabels={[`−${Math.round(seconds / 60)} min`, 'ahora']}
+      xTicks={[
+        { x: from, label: `−${Math.round(seconds / 60)} min` },
+        { x: now, label: 'ahora' },
+      ]}
       label="Frecuencia cardiaca en vivo"
     />
   );

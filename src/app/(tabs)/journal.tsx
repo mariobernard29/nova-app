@@ -170,24 +170,22 @@ export default function JournalScreen() {
       </Text>
 
       <Card style={{ gap: space[3] }}>
-        <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.4, color: color.text.secondary }}>
-          IMPACTO EN TU RECOVERY
+        <Text variant="overline" tone="secondary">
+          Impacto en tu Recovery
         </Text>
         {impacts && impacts.length > 0 ? (
           impacts.map((h) => (
             <View key={h.key} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 0.8 }}>
-                  {h.label.toUpperCase()}
-                </Text>
+                <Text variant="label">{h.label}</Text>
                 <Text
-                  variant="caption"
-                  style={{ fontWeight: '700', color: h.deltaPct >= 0 ? color.state.success : color.accent.strain }}>
+                  variant="label"
+                  style={{ fontWeight: '600', color: h.deltaPct >= 0 ? color.state.success : color.accent.strain }}>
                   {h.deltaPct > 0 ? '+' : ''}
                   {h.deltaPct}%
                 </Text>
               </View>
-              <ImpactBar id={h.key} delta={h.deltaPct} />
+              <ImpactBar delta={h.deltaPct} />
             </View>
           ))
         ) : (

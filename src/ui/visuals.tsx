@@ -1,15 +1,16 @@
 /**
  * Signature visuals (NŌVA's take on modern wearable UI): particle orb, illustrated heart, stress gauge,
- * hatched zone bars, glowing live ring and centered impact bars. All SVG, theme-aware.
+ * meters, glowing live ring and centered impact bars. All SVG, theme-aware.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { color, currentScheme, glassTokens, ramp } from '@/theme/tokens';
 
 import { Text } from './primitives';
-import { useGrow, useSvgId } from './useGrow';
+import { useGrow } from './useGrow';
 
 function rng(seed: number) {
   let a = seed | 0;
@@ -43,13 +44,15 @@ export function ParticleOrb({
   count?: number;
 }) {
   const [spin] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) return;
     const loop = Animated.loop(
       Animated.timing(spin, { toValue: 1, duration: 90_000, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
-  }, [spin]);
+  }, [spin, reduced]);
 
   const R = size / 2;
   const dots = useMemo(() => {
@@ -92,8 +95,8 @@ export function ParticleOrb({
       <Text variant="display" style={{ fontSize: size * 0.22, lineHeight: size * 0.26, fontWeight: '700', letterSpacing: -1.5 }}>
         {value}
       </Text>
-      <Text variant="caption" style={{ fontWeight: '700', letterSpacing: 1.6, color: color.text.primary }}>
-        {label.toUpperCase()}
+      <Text variant="label" tone="secondary" style={{ fontWeight: '600' }}>
+        {label}
       </Text>
       {sub ? (
         <Text variant="caption" style={{ color: tint, fontWeight: '600', marginTop: 2 }}>
@@ -143,120 +146,103 @@ export function stressLevel(v: number): { label: string; tint: string } {
   return { label: 'Alto', tint: color.state.danger };
 }
 
-/** Semicircular 0–100 gauge with a gradient arc and a tick at the value. */
+/** Same limits as `stressLevel`, so the lit section always matches the word under the number. */
+const STRESS_ZONES = [
+  [0, 30],
+  [30, 60],
+  [60, 80],
+  [80, 100],
+] as const;
+
+/** Semicircular 0–100 gauge split into its four levels: the current one is lit and a dot marks the value. */
 export function StressGauge({ value, size = 220 }: { value: number | null; size?: number }) {
+  const stroke = 12;
   const w = size;
-  const h = size * 0.62;
   const cx = w / 2;
-  const cy = h - 10;
-  const r = w / 2 - 14;
-  const polar = (t: number) => [cx + r * Math.cos(Math.PI * (1 - t)), cy - r * Math.sin(Math.PI * (1 - t))];
-  const [x0, y0] = polar(0);
-  const [x1, y1] = polar(1);
-  const grow = useGrow(1000);
-  const t = value === null ? null : Math.max(0, Math.min(1, value / 100)) * grow;
+  const r = w / 2 - stroke;
+  const cy = r + stroke;
+  const h = cy + stroke;
+  const polar = (t: number) => [cx - r * Math.cos(Math.PI * t), cy - r * Math.sin(Math.PI * t)];
+  const grow = useGrow(700);
+  const shown = value === null ? null : Math.max(0, Math.min(100, value)) * grow;
   const lvl = value === null ? null : stressLevel(value);
-  const tick =
-    t === null ? null : [polar(t), [cx + (r - 20) * Math.cos(Math.PI * (1 - t)), cy - (r - 20) * Math.sin(Math.PI * (1 - t))]];
+  const dot = shown === null ? null : polar(shown / 100);
+  /** Half the space between sections, plus the round cap that sticks out of each end. */
+  const inset = (stroke / 2 + 1.5) / (Math.PI * r);
   return (
-    <View style={{ width: w, height: h + 20, alignItems: 'center' }}>
+    <View
+      style={{ width: w, alignItems: 'center' }}
+      accessible
+      accessibilityLabel={value === null ? 'Estrés: sin datos' : `Estrés: ${Math.round(value)} de 100, ${lvl!.label}`}>
       <Svg width={w} height={h}>
-        <Defs>
-          <LinearGradient id="stressArc" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={color.state.info} />
-            <Stop offset="0.4" stopColor={color.state.success} />
-            <Stop offset="0.72" stopColor={color.state.warning} />
-            <Stop offset="1" stopColor={color.state.danger} />
-          </LinearGradient>
-        </Defs>
-        <Path
-          d={`M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`}
-          stroke="url(#stressArc)"
-          strokeWidth={14}
-          strokeLinecap="round"
-          fill="none"
-        />
-        {tick && (
-          <Line
-            x1={tick[0][0]}
-            y1={tick[0][1]}
-            x2={tick[1][0]}
-            y2={tick[1][1]}
-            stroke={color.text.primary}
-            strokeWidth={4}
-            strokeLinecap="round"
-          />
-        )}
+        {STRESS_ZONES.map(([a, b]) => {
+          const [x0, y0] = polar(a / 100 + (a === 0 ? 0 : inset));
+          const [x1, y1] = polar(b / 100 - (b === 100 ? 0 : inset));
+          const zone = stressLevel(a);
+          return (
+            <Path
+              key={a}
+              d={`M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`}
+              stroke={zone.tint}
+              strokeOpacity={zone.label === lvl?.label ? 1 : 0.28}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              fill="none"
+            />
+          );
+        })}
+        {dot && <Circle cx={dot[0]} cy={dot[1]} r={9} fill={color.text.primary} stroke={color.surface[1]} strokeWidth={3} />}
       </Svg>
-      <View style={{ position: 'absolute', top: h * 0.38, alignItems: 'center' }}>
-        <Text variant="display" style={{ fontSize: 44, lineHeight: 50, fontWeight: '700' }}>
+      <View style={{ position: 'absolute', bottom: 8, alignItems: 'center' }}>
+        <Text variant="display" style={{ fontSize: 48, lineHeight: 52, letterSpacing: -1.4 }}>
           {value === null ? '··' : Math.round(value)}
         </Text>
         {lvl && (
-          <Text style={{ color: lvl.tint, fontWeight: '700', letterSpacing: 1.4, fontSize: 13 }}>{lvl.label.toUpperCase()}</Text>
+          <Text variant="label" tone="secondary" style={{ fontWeight: '600' }}>
+            {lvl.label}
+          </Text>
         )}
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: w - 16 }}>
-        <Text variant="caption" tone="tertiary">
-          0
-        </Text>
-        <Text variant="caption" tone="tertiary">
-          100
-        </Text>
-      </View>
     </View>
   );
 }
 
-// ---------------------------------------------------------------- hatched bars
+// ---------------------------------------------------------------- meters
 
-/** A bar on a diagonally hatched track; `fraction` 0–1 of the track is filled. */
-export function HatchBar({ fraction, tint, height = 12 }: { fraction: number; tint: string; height?: number }) {
-  const grow = useGrow();
-  const gid = useSvgId('hatch');
-  const [from, to] = ramp(tint);
+/** Share of a whole: the fill on a lighter track of its own color; `fraction` 0–1. */
+export function MeterBar({ fraction, tint, height = 8 }: { fraction: number; tint: string; height?: number }) {
+  const grow = useGrow(600);
+  const f = Math.max(0, Math.min(1, fraction)) * grow;
   return (
-    <View style={{ height, borderRadius: 5, overflow: 'hidden' }}>
-      <Svg width="100%" height={height}>
-        <Defs>
-          <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </LinearGradient>
-          <Pattern id={`${gid}p`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
-            <Line x1={0} y1={0} x2={0} y2={6} stroke={glassTokens.rim} strokeWidth={2} />
-          </Pattern>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height={height} fill={`url(#${gid}p)`} />
-        <Rect
-          x={0}
-          y={0}
-          width={`${Math.max(0, Math.min(1, fraction)) * grow * 100}%`}
-          height={height}
-          rx={5}
-          fill={`url(#${gid})`}
-        />
-      </Svg>
+    <View style={{ height, borderRadius: height / 2, overflow: 'hidden' }}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: 0.18 }]} />
+      {f > 0 && (
+        <View style={{ width: `${f * 100}%`, minWidth: height, height, borderRadius: height / 2, backgroundColor: tint }} />
+      )}
     </View>
   );
 }
 
-/** Centered impact bar: grows right (positive, green) or left (negative, orange) from the middle dot. */
-export function ImpactBar({ delta, max = 20, id }: { delta: number; max?: number; id: string }) {
+/** Centered impact bar: grows right (positive, green) or left (negative, orange) from the middle line. */
+export function ImpactBar({ delta, max = 20 }: { delta: number; max?: number }) {
   const f = Math.max(-1, Math.min(1, delta / max)) / 2;
-  const tint = delta >= 0 ? color.state.success : color.accent.strain;
+  const size = `${Math.abs(f) * 100}%` as const;
   return (
-    <View style={{ height: 8 }}>
-      <Svg width="100%" height={8}>
-        <Defs>
-          <Pattern id={`imp-${id}`} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
-            <Line x1={0} y1={0} x2={0} y2={6} stroke={glassTokens.rimSoft} strokeWidth={2} />
-          </Pattern>
-        </Defs>
-        <Rect x={0} y={1} width="100%" height={6} fill={`url(#imp-${id})`} />
-        <Rect x={f >= 0 ? '50%' : `${(0.5 + f) * 100}%`} y={1} width={`${Math.abs(f) * 100}%`} height={6} rx={3} fill={tint} />
-        <Circle cx="50%" cy={4} r={2.5} fill={color.text.primary} />
-      </Svg>
+    <View style={{ height: 14, justifyContent: 'center' }}>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: glassTokens.track, overflow: 'hidden' }}>
+        <View
+          style={{
+            position: 'absolute',
+            height: 8,
+            width: size,
+            ...(f >= 0 ? { left: '50%' } : { right: '50%' }),
+            backgroundColor: f >= 0 ? color.state.success : color.accent.strain,
+          }}
+        />
+      </View>
+      <View
+        style={{ position: 'absolute', left: '50%', marginLeft: -1, width: 2, height: 14, backgroundColor: color.text.secondary }}
+      />
     </View>
   );
 }
